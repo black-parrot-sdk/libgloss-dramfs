@@ -122,6 +122,7 @@ $$(libgloss$(2)_lib): $$(libgloss$(2)_c_objs)
 .PHONY: libgloss$(2)_install
 libgloss$(2)_install: $$(libgloss$(2)_lib) $$(libgloss_data)
 	install -m 644 -p -D -t $$(libdir)/$(1)/ $$^
+	mkdir -p $$(includedir)
 	rsync -a --include='*/' --include='*.h' --exclude='*' $$(srcdir)/encoding.h $$(includedir)/encoding.h
 	rsync -a --include='*/' --include='*.h' --exclude='*' $$(srcdir)/littlefs/ $$(includedir)/littlefs/
 	rsync -a --include='*/' --include='*.h' --exclude='*' $$(srcdir)/dramfs/ $$(includedir)/dramfs/
