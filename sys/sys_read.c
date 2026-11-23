@@ -10,6 +10,9 @@ ssize_t _read(int fd, void *ptr, size_t len) {
   if (fd == STDIN_FILENO) {
     uint8_t *data = (uint8_t *)ptr;
 
+    // No console input hook provided by the port: stdin is at EOF
+    if (!dramfs_getchar) return (ssize_t)0;
+
     // Return early on len == 0
     if (len == 0) return (ssize_t)0;
 
