@@ -27,6 +27,9 @@ int _open(const char *name, int flags, int mode) {
     int ret = lfs_file_open(&dramfs_fs, fptr, name, lfs_flags);
 
     if (ret < 0) {
+      // Release the slot reserved above; the file was never opened, so
+      // dramfs_free_fd() (which closes it) must not be used here
+      dramfs_fdtable[fd].used = 0;
       errno = ENOENT;
       return -1;
     } else {
