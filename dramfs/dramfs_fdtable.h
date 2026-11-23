@@ -3,6 +3,9 @@
 
 #include <littlefs/lfs.h>
 
+// Default fd table size used by dramfs_mklfs. The actual size is
+// dramfs_max_fds, which dramfs_mklfs emits alongside the table, so the
+// prebuilt library never assumes a compile-time size.
 #define DRAMFS_MAX_FDS 128
 
 typedef struct dramfs_fd_entry {
@@ -12,8 +15,7 @@ typedef struct dramfs_fd_entry {
 } dramfs_fd_entry_t;
 
 extern dramfs_fd_entry_t *dramfs_fdtable;
-
-void dramfs_init_fdtable(void);
+extern int dramfs_max_fds;
 
 int dramfs_check_fd(int fd);
 

@@ -3,6 +3,7 @@
 // Bandhav Veluri
 // 03-07-2019
 
+#include <dramfs/dramfs_fdtable.h>
 #include <dramfs/dramfs_util.h>
 #include <littlefs/bd/lfs_bd.h>
 #include <littlefs/lfs.h>
@@ -33,19 +34,31 @@ int main(int argc, char *argv[]) {
   int block_size;
   int block_count;
   int lookahead;
+  int max_fds = DRAMFS_MAX_FDS;
 
-  if (argc < 3) {
+  // -n <max_fds>: size of the generated fd table (default DRAMFS_MAX_FDS)
+  int opt;
+  while ((opt = getopt(argc, argv, "n:")) != -1) {
+    if (opt == 'n' && atoi(optarg) > STDERR_FILENO + 1) {
+      max_fds = atoi(optarg);
+    } else {
+      optind = argc + 1;  // force usage message
+      break;
+    }
+  }
+
+  if (argc - optind < 2) {
     printf(
-        "Usage: dramfs_mklfs <block_size> <block_count> [input "
-        "file(s)/dir(s)]\n");
+        "Usage: dramfs_mklfs [-n <max_fds>] <block_size> <block_count> "
+        "[input file(s)/dir(s)]\n");
     return -1;
   }
 
   read_size = 32;
   prog_size = 32;
   lookahead = 32;
-  block_size = atoi(argv[1]);
-  block_count = atoi(argv[2]);
+  block_size = atoi(argv[optind]);
+  block_count = atoi(argv[optind + 1]);
 
   //+------------------------------------------------------
   //| Allocate memory for building Little FS image
@@ -77,7 +90,7 @@ int main(int argc, char *argv[]) {
   //| Copy input files/dirs to LFS image
   //+-------------------------------------------------------
 
-  for (int i = 3; i < argc; i++) {
+  for (int i = optind + 2; i < argc; i++) {
     if (lfs_cp(argv[i], &lfs) < 0) return -1;
   }
 
@@ -136,12 +149,11 @@ int main(int argc, char *argv[]) {
 
   printf("};\n");
 
-  printf("// Initial FD table\n");
-  printf("dramfs_fd_entry_t lfs_fdtable[DRAMFS_MAX_FDS] = {");
-  printf("\t[0] = { .used = 1 }, ");
-  printf("\t[1] = { .used = 1 }, ");
-  printf("\t[2] = { .used = 1 }, ");
-  printf("};\n");
+  // Zero-initialized so it lands in .bss: stdin/stdout/stderr are handled
+  // without consulting the table, so no entries need to start as used.
+  printf("// FD table\n");
+  printf("dramfs_fd_entry_t lfs_fdtable[%d];\n", max_fds);
+  printf("int dramfs_max_fds = %d;\n", max_fds);
 
   printf("// Internal littlefs pointers\n");
   printf("uint8_t *lfs_ptr = lfs_mem;\n");
