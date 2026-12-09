@@ -1,6 +1,10 @@
 # @configure_input@
 
 SHELL := /bin/sh
+
+# Do not leave a truncated lfs.c behind when dramfs_mklfs fails
+.DELETE_ON_ERROR:
+
 .DEFAULT_GOAL := all
 
 prefix := @prefix@

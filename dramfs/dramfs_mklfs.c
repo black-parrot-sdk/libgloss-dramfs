@@ -37,20 +37,27 @@ int main(int argc, char *argv[]) {
   int max_fds = DRAMFS_MAX_FDS;
 
   // -n <max_fds>: size of the generated fd table (default DRAMFS_MAX_FDS)
+  // Messages go to stderr: stdout is the generated C file
+  const char *usage =
+      "Usage: dramfs_mklfs [-n <max_fds>] <block_size> <block_count> "
+      "[input file(s)/dir(s)]\n";
   int opt;
   while ((opt = getopt(argc, argv, "n:")) != -1) {
-    if (opt == 'n' && atoi(optarg) > STDERR_FILENO + 1) {
-      max_fds = atoi(optarg);
-    } else {
-      optind = argc + 1;  // force usage message
-      break;
+    if (opt != 'n') {
+      fputs(usage, stderr);
+      return -1;
+    }
+    max_fds = atoi(optarg);
+    if (max_fds <= STDERR_FILENO + 1) {
+      fprintf(stderr,
+              "dramfs_mklfs: -n must be at least %d (fds 0-%d are stdio)\n",
+              STDERR_FILENO + 2, STDERR_FILENO);
+      return -1;
     }
   }
 
   if (argc - optind < 2) {
-    printf(
-        "Usage: dramfs_mklfs [-n <max_fds>] <block_size> <block_count> "
-        "[input file(s)/dir(s)]\n");
+    fputs(usage, stderr);
     return -1;
   }
 
@@ -60,12 +67,22 @@ int main(int argc, char *argv[]) {
   block_size = atoi(argv[optind]);
   block_count = atoi(argv[optind + 1]);
 
+  if (block_size <= 0 || block_count <= 0) {
+    fprintf(stderr, "dramfs_mklfs: block_size and block_count must be positive\n");
+    return -1;
+  }
+
   //+------------------------------------------------------
   //| Allocate memory for building Little FS image
   //+------------------------------------------------------
 
   // memory allocation for lfs
-  lfs_ptr = (uint8_t *)malloc(block_size * block_count);
+  // Zeroed so unused space in the image is reproducible
+  lfs_ptr = (uint8_t *)calloc((size_t)block_count, (size_t)block_size);
+  if (!lfs_ptr) {
+    fprintf(stderr, "dramfs_mklfs: out of memory\n");
+    return -1;
+  }
 
   // configure the size
   lfs_cfg.read_size = read_size;
@@ -76,13 +93,13 @@ int main(int argc, char *argv[]) {
 
   // format the fs
   if (lfs_format(&lfs, &lfs_cfg) < 0) {
-    printf("LFS format error\n");
+    fprintf(stderr, "LFS format error\n");
     return -1;
   }
 
   // mount the file system
   if (lfs_mount(&lfs, &lfs_cfg) < 0) {
-    printf("LFS mount error\n");
+    fprintf(stderr, "LFS mount error\n");
     return -1;
   }
 
@@ -96,7 +113,7 @@ int main(int argc, char *argv[]) {
 
   // Unmount lfs
   if (lfs_unmount(&lfs) < 0) {
-    printf("LFS unmounting error\n");
+    fprintf(stderr, "LFS unmounting error\n");
     return -1;
   }
 
