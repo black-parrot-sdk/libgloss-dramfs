@@ -305,8 +305,9 @@ check$(1)_dramfs_intf := $(srcdir)/tests/dramfs_intf_$(4).c
 check$(1)_dramfs_mklfs_flags := 128 64
 check$(1)_srcs := $(2) $$(check$(1)_lfs) $$(check$(1)_dramfs_intf)
 
-$$(check$(1)_bin): LDFLAGS += -L $$(builddir)/$$(host)
-$$(check$(1)_bin): $$(check$(1)_srcs) $$(libgloss_libs) $$(libgloss_lds)
+# -B: link the startup objects and library just built, not installed ones
+$$(check$(1)_bin): LDFLAGS += -B$$(builddir)/
+$$(check$(1)_bin): $$(check$(1)_srcs) $$(libgloss_libs) $$(dramfs_crt_objs) $$(libgloss_lds)
 	@mkdir -p $$(dir $$@)
 	$$(CC) $$(CFLAGS) $(foreach f,$$(specs_newlib),-specs=$(f)) $$(LDFLAGS) \
 	-I$$(builddir) -I$$(builddir)/littlefs \
