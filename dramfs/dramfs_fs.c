@@ -1,5 +1,6 @@
 #include <dramfs/dramfs_fdtable.h>
 #include <dramfs/dramfs_fs.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <littlefs/bd/lfs_bd.h>
 #include <littlefs/lfs.h>
@@ -40,3 +41,20 @@ void dramfs_fs_init(void) {
   }
 }
 
+
+int dramfs_set_errno(int lfs_err) {
+  switch (lfs_err) {
+    case LFS_ERR_NOENT:    errno = ENOENT;    break;
+    case LFS_ERR_EXIST:    errno = EEXIST;    break;
+    case LFS_ERR_NOTDIR:   errno = ENOTDIR;   break;
+    case LFS_ERR_ISDIR:    errno = EISDIR;    break;
+    case LFS_ERR_NOTEMPTY: errno = ENOTEMPTY; break;
+    case LFS_ERR_BADF:     errno = EBADF;     break;
+    case LFS_ERR_FBIG:     errno = EFBIG;     break;
+    case LFS_ERR_INVAL:    errno = EINVAL;    break;
+    case LFS_ERR_NOSPC:    errno = ENOSPC;    break;
+    case LFS_ERR_NOMEM:    errno = ENOMEM;    break;
+    default:               errno = EIO;       break;
+  }
+  return -1;
+}

@@ -40,5 +40,7 @@ ssize_t _read(int fd, void *ptr, size_t len) {
   }
 
   lfs_file_t *fptr = dramfs_get_file(fd);
-  return (ssize_t)lfs_file_read(&dramfs_fs, fptr, ptr, (lfs_size_t)len);
+  lfs_ssize_t ret = lfs_file_read(&dramfs_fs, fptr, ptr, (lfs_size_t)len);
+  if (ret < 0) return dramfs_set_errno(ret);
+  return (ssize_t)ret;
 }
