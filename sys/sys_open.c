@@ -7,6 +7,8 @@
 int _open(const char *name, int flags, int mode) {
   int lfs_flags;
 
+  dramfs_fs_init();
+
   // File open flags mapping; O_RDONLY is 0, so the access mode must be
   // compared rather than tested bit by bit
   switch (flags & O_ACCMODE) {

@@ -7,6 +7,8 @@
 int _stat(const char *file, struct stat *st) {
   struct lfs_info finfo;
 
+  dramfs_fs_init();
+
   // No filesystem linked in, so dramfs_fs was never mounted
   if (!lfs_ptr) {
     errno = ENOENT;
