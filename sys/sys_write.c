@@ -16,6 +16,12 @@ ssize_t _write(int fd, const void *ptr, size_t len) {
     return len;
   }
 
+  // stdin is console input only; its table slot holds no file
+  if (fd == STDIN_FILENO) {
+    errno = EBADF;
+    return -1;
+  }
+
   if (dramfs_check_fd(fd) < 0) {
     errno = EBADF;
     return -1;

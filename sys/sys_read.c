@@ -34,6 +34,12 @@ ssize_t _read(int fd, void *ptr, size_t len) {
     return (ssize_t)i;
   }
 
+  // stdout/stderr are console output only; their table slots hold no file
+  if (fd == STDOUT_FILENO || fd == STDERR_FILENO) {
+    errno = EBADF;
+    return -1;
+  }
+
   if (dramfs_check_fd(fd) < 0) {
     errno = EBADF;
     return -1;
