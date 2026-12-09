@@ -27,7 +27,8 @@ static uintptr_t syscall(uintptr_t which, uint64_t arg0, uint64_t arg1,
 }
 
 void dramfs_exit(int code) {
-  tohost = (code << 1) | 1;
+  // Keep the code out of tohost's device bits (63:56), even when negative
+  tohost = ((uint64_t)(uint32_t)code << 1) | 1;
   while (1);
 }
 
@@ -42,5 +43,3 @@ void dramfs_sendchar(int ch) {
     buflen = 0;
   }
 }
-
-int dramfs_getchar(void) { return -1; }

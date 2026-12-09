@@ -8,5 +8,3 @@ void dramfs_sendchar(int ch) {
   char *putc_addr = (char *)0x101000;
   *putc_addr = (char)ch;
 }
-
-int dramfs_getchar(void) { return -1; }
