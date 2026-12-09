@@ -10,8 +10,13 @@ extern void dramfs_exit(int);
 // Definition provided externally by user
 extern void dramfs_sendchar(int);
 
-// Utility to get a char from console; returns -1 if no char is available yet
-// Optional: if no definition is provided, stdin reads return EOF
-extern int dramfs_getchar(void) __attribute__((weak));
+// Return values of dramfs_getchar() other than a character
+#define DRAMFS_GETCHAR_NONE (-1)  // no character is available yet
+#define DRAMFS_GETCHAR_EOF  (-2)  // no more input will arrive
+
+// Utility to get a char from console
+// Returns a character (0-255), DRAMFS_GETCHAR_NONE or DRAMFS_GETCHAR_EOF
+// Optional: the default returns DRAMFS_GETCHAR_EOF, so stdin reads see EOF
+extern int dramfs_getchar(void);
 
 #endif

@@ -25,8 +25,10 @@ directory component is not `/lib`.
 
 Porting libgloss-dramfs requires following four steps:
 1. Implement `dramfs_exit(int)` (routine to exit the execution environment). 
-2. (optional) Implement `dramfs_sendchar(char)` (routine to output non-file I/O (for debugging etc)).
-3. (optional) Implement `dramfs_getchar(char)` (routine to input non-file I/O (for debugging etc)).
+2. (optional) Implement `dramfs_sendchar(int)` (routine to output non-file I/O (for debugging etc)).
+3. (optional) Implement `int dramfs_getchar(void)` (routine to input non-file I/O (for debugging etc)).
+   Return a character, `DRAMFS_GETCHAR_NONE` (-1) if none is available yet, or
+   `DRAMFS_GETCHAR_EOF` (-2) if no more input will arrive. Without it, stdin reads return EOF.
 4. (optional) Create a C-array-based filesystem using the provided dramfs\_mklfs utility
 5. (optional) Create a C-array-based argc/argv implementation
 

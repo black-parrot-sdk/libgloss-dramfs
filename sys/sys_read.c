@@ -10,27 +10,26 @@ ssize_t _read(int fd, void *ptr, size_t len) {
   if (fd == STDIN_FILENO) {
     uint8_t *data = (uint8_t *)ptr;
 
-    // No console input hook provided by the port: stdin is at EOF
-    if (!dramfs_getchar) return (ssize_t)0;
-
     // Return early on len == 0
     if (len == 0) return (ssize_t)0;
 
     int ch;
     if (dramfs_nonblock_fd(fd) == 0) {
       // Block to read just 1 character to start
-      while ((ch = dramfs_getchar()) == -1);
+      while ((ch = dramfs_getchar()) == DRAMFS_GETCHAR_NONE);
     } else {
-      // Read the first character, and return immediately if it's EOF
-      if ((ch = dramfs_getchar()) == -1) return (ssize_t)0;
+      ch = dramfs_getchar();
     }
 
-    // Keep reading until new
+    // Nothing to read now (non-blocking) or ever again (EOF)
+    if (ch < 0) return (ssize_t)0;
+
+    // Keep reading while characters are immediately available
     int i = 0;
     do {
       data[i++] = ch;
       if (i == len) break;
-    } while ((ch = dramfs_getchar()) != -1);
+    } while ((ch = dramfs_getchar()) >= 0);
 
     return (ssize_t)i;
   }
