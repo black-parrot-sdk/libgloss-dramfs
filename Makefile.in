@@ -150,19 +150,19 @@ dramfs_crt$(2)_obj := $$(builddir)/$(1)/dramfs_crt0.o
 dramfs_crt$(2)_CFLAGS := $$(CFLAGS)
 dramfs_crt$(2)_CFLAGS += -fno-common -fno-builtin -mcmodel=medany
 dramfs_crt$(2)_CFLAGS += -nostdlib -nostartfiles -mstrict-align
-dramfs_crt$(2)_CFLAGS += -I$$(builddir)
+dramfs_crt$(2)_CFLAGS += -I$$(srcdir)
 dramfs_crt$(2)_CPPFLAGS := $$(CPPFLAGS)
 
 $$(dramfs_crt$(2)_c_objs): $$(builddir)/$(1)/%.o: $$(srcdir)/%.c
 	@mkdir -p $$(dir $$@)
 	$$(CC) $$(dramfs_crt$(2)_CFLAGS) $(3) $$(dramfs_crt$(2)_CPPFLAGS) -c -o $$@ $$<
 
-$$(dramfs_crt$(2)_asm_objs): $$(builddir)/$(1)/%.o: $$(srcdir)/%.S
+$$(dramfs_crt$(2)_asm_objs): $$(builddir)/$(1)/%.o: $$(srcdir)/%.S $$(srcdir)/misc/asm.h $$(srcdir)/encoding.h
 	@mkdir -p $$(dir $$@)
 	$$(CC) $$(dramfs_crt$(2)_CFLAGS) $(3) $$(dramfs_crt$(2)_CPPFLAGS) -D__ASSEMBLY__ -c -o $$@ $$<
 
 $$(dramfs_crt$(2)_obj): $$(dramfs_crt$(2)_c_objs) $$(dramfs_crt$(2)_asm_objs)
-	$$(LD) -r -o $$@ $$^
+	$$(CC) $(3) -nostdlib -r -o $$@ $$^
 
 .PHONY: dramfs_crt$(2)_install
 dramfs_crt$(2)_install: $$(dramfs_crt$(2)_obj)
@@ -173,9 +173,6 @@ dramfs_crt_install += dramfs_crt$(2)_install
 
 endef
 
-$(eval $(call dramfs_crt))
-.PHONY: dramfs_crt
-dramfs_crt: $(dramfs_crt_objs)
 
 dramfs_mklfs_c_srcs := \
 	dramfs/dramfs_mklfs.c \
@@ -244,6 +241,20 @@ endef
 
 $(eval $(call libgloss))
 $(foreach subdir,$(multilib),$(eval $(call libgloss_multilib,$(subdir))))
+
+# The startup object is per multilib too: one built for the compiler's
+# default -march/-mabi does not suit the other multilibs
+define dramfs_crt_multilib
+$(eval arch := $(patsubst %/,%,$(dir $(1))))
+$(eval abi := $(notdir $(1)))
+$(call dramfs_crt,$(1),_$(arch)_$(abi),-march=$(arch) -mabi=$(abi))
+endef
+
+$(eval $(call dramfs_crt))
+$(foreach subdir,$(multilib),$(eval $(call dramfs_crt_multilib,$(subdir))))
+
+.PHONY: dramfs_crt
+dramfs_crt: $(dramfs_crt_objs)
 
 .PHONY: libgloss
 libgloss: $(libgloss_libs)

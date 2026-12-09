@@ -1,6 +1,12 @@
 #include "asm.h"
 #include "encoding.h"
 
+/* M-mode startup needs CSR access even when -march omits Zicsr, as it can
+   under ISA spec 20191213 (e.g. rv64imac) */
+#if defined(__riscv_arch_test) && !defined(__riscv_zicsr)
+    .option arch, +zicsr
+#endif
+
     .section .text.init
     .global _start
     .type _start, @function
@@ -22,6 +28,7 @@ _start:
     li x13, 0
     li x14, 0
     li x15, 0
+#if NUM_GPRS > 16
     li x16, 0
     li x17, 0
     li x18, 0
@@ -38,6 +45,7 @@ _start:
     li x29, 0
     li x30, 0
     li x31, 0
+#endif
 
     li t0, (MSTATUS_FS | MSTATUS_XS | MSTATUS_VS)
     csrs mstatus, t0
@@ -155,6 +163,7 @@ trap_entry:
     SREG x13, 13*REGBYTES(sp)
     SREG x14, 14*REGBYTES(sp)
     SREG x15, 15*REGBYTES(sp)
+#if NUM_GPRS > 16
     SREG x16, 16*REGBYTES(sp)
     SREG x17, 17*REGBYTES(sp)
     SREG x18, 18*REGBYTES(sp)
@@ -171,6 +180,7 @@ trap_entry:
     SREG x29, 29*REGBYTES(sp)
     SREG x30, 30*REGBYTES(sp)
     SREG x31, 31*REGBYTES(sp)
+#endif
 
     /* Invoke higher-level trap handler */
     csrr a0, mepc
@@ -198,6 +208,7 @@ trap_entry:
     LREG x13, 13*REGBYTES(sp)
     LREG x14, 14*REGBYTES(sp)
     LREG x15, 15*REGBYTES(sp)
+#if NUM_GPRS > 16
     LREG x16, 16*REGBYTES(sp)
     LREG x17, 17*REGBYTES(sp)
     LREG x18, 18*REGBYTES(sp)
@@ -214,6 +225,7 @@ trap_entry:
     LREG x29, 29*REGBYTES(sp)
     LREG x30, 30*REGBYTES(sp)
     LREG x31, 31*REGBYTES(sp)
+#endif
     /* Restore sp last */
     LREG x2, 2*REGBYTES(sp)
 

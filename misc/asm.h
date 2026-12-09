@@ -11,6 +11,13 @@
 #define REGBYTES 4
 #endif
 
+/* RV32E/RV64E have only x0-x15 */
+#if defined(__riscv_32e) || defined(__riscv_64e)
+#define NUM_GPRS 16
+#else
+#define NUM_GPRS 32
+#endif
+
 
 #ifdef __ASSEMBLY__
 
