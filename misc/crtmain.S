@@ -23,7 +23,10 @@ _start_secondary:
     BARRIER_WAIT __boot_sync
     ENTER __main
 
-.section .bss
+    /* In .data, not .bss: the loader zeroes it, while .bss is zeroed by the
+       boot hart only after the other harts are already polling it */
+.section .data
+.align 2
 __boot_sync:
     .word 0
 
