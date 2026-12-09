@@ -1,5 +1,5 @@
 OUTPUT_ARCH ("riscv")
-ENTRY (_start)
+ENTRY (_dramfs_start)
 
 SECTIONS
 {

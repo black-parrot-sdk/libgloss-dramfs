@@ -5,10 +5,12 @@
 #define LREG ld
 #define SREG sd
 #define REGBYTES 8
+#define LOG_REGBYTES 3
 #else
 #define LREG lw
 #define SREG sw
 #define REGBYTES 4
+#define LOG_REGBYTES 2
 #endif
 
 /* RV32E/RV64E have only x0-x15 */

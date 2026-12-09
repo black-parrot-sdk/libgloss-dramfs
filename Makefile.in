@@ -39,7 +39,6 @@ dramfs_crt_c_srcs := \
 
 dramfs_crt_asm_srcs := \
 	misc/crt0.S \
-	misc/crtmain.S \
 
 libgloss_c_srcs := \
 	sys/sys_close.c \
@@ -146,6 +145,7 @@ define dramfs_crt
 dramfs_crt$(2)_c_objs := $$(addprefix $$(builddir)/$(1)/,$$(dramfs_crt_c_srcs:.c=.o))
 dramfs_crt$(2)_asm_objs := $$(addprefix $$(builddir)/$(1)/,$$(dramfs_crt_asm_srcs:.S=.o))
 dramfs_crt$(2)_obj := $$(builddir)/$(1)/dramfs_crt0.o
+dramfs_crt$(2)_end_obj := $$(builddir)/$(1)/dramfs_crtend.o
 
 dramfs_crt$(2)_CFLAGS := $$(CFLAGS)
 dramfs_crt$(2)_CFLAGS += -fno-common -fno-builtin -mcmodel=medany
@@ -164,11 +164,16 @@ $$(dramfs_crt$(2)_asm_objs): $$(builddir)/$(1)/%.o: $$(srcdir)/%.S $$(srcdir)/mi
 $$(dramfs_crt$(2)_obj): $$(dramfs_crt$(2)_c_objs) $$(dramfs_crt$(2)_asm_objs)
 	$$(CC) $(3) -nostdlib -r -o $$@ $$^
 
+# Linked last (endfile), so it cannot be part of dramfs_crt0.o
+$$(dramfs_crt$(2)_end_obj): $$(srcdir)/misc/crtend.S $$(srcdir)/misc/asm.h
+	@mkdir -p $$(dir $$@)
+	$$(CC) $$(dramfs_crt$(2)_CFLAGS) $(3) $$(dramfs_crt$(2)_CPPFLAGS) -D__ASSEMBLY__ -c -o $$@ $$<
+
 .PHONY: dramfs_crt$(2)_install
-dramfs_crt$(2)_install: $$(dramfs_crt$(2)_obj)
+dramfs_crt$(2)_install: $$(dramfs_crt$(2)_obj) $$(dramfs_crt$(2)_end_obj)
 	install -m 644 -p -D -t $$(libdir)/$(1)/ $$^
 
-dramfs_crt_objs += $$(dramfs_crt$(2)_obj)
+dramfs_crt_objs += $$(dramfs_crt$(2)_obj) $$(dramfs_crt$(2)_end_obj)
 dramfs_crt_install += dramfs_crt$(2)_install
 
 endef
