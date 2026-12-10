@@ -47,6 +47,35 @@ Porting libgloss-dramfs takes the following steps:
 Include `<dramfs/dramfs_intf.h>` in the file that implements the hooks, so they
 keep C linkage when it is compiled as C++.
 
+## Filesystem
+
+The filesystem is [littlefs](https://github.com/littlefs-project/littlefs)
+v2, used unmodified from upstream (the `littlefs` submodule). Its image lives
+in RAM: `dramfs_mklfs` builds it on the host from files and directories and
+writes it out as a C file to link into the program:
+
+    $ dramfs_mklfs [-n <max_fds>] <block_size> <block_count> [files or directories] > lfs.c
+
+- `block_size` must be a multiple of 32 and at least 128. Larger blocks make
+  reading and writing large files faster (1 KiB blocks read about 4 times
+  faster than 128-byte ones), but each directory takes at least two blocks.
+- The image is `block_size * block_count` bytes, all of it free space for the
+  program to use beyond the files it starts with.
+- `-n` sets how many files can be open at once, counting stdin, stdout and
+  stderr (default 128).
+- Regenerate `lfs.c` whenever libgloss-dramfs changes its littlefs version:
+  a file generated for another on-disk format fails to compile.
+
+The program reads and writes the filesystem with newlib's stdio or the POSIX
+calls: `open`, `read`, `write`, `lseek`, `close`, `stat`, `fstat`, `unlink`,
+`remove`, `rename`, `link`, `mkdir` and `rmdir`. Paths may be absolute or
+relative to the root; there is no current directory. Some behaviours differ
+from POSIX:
+- littlefs has no hard links, so `link()` copies the file.
+- newlib's `rename()` is a `link()` followed by an `unlink()`, so it fails if
+  the new name exists and cannot rename directories.
+- There are no permissions, and no `opendir()`/`readdir()`.
+
 ### Console input
 
 Reads from stdin block until `dramfs_getchar` returns a character. After
