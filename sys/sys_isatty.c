@@ -1,9 +1,15 @@
-/* Query whether output stream is a terminal. For consistency with the
-   other minimal implementations, which only support output to stdout,
-   this minimal implementation is suggested by the newlib docs.  */
+/* Query whether a file descriptor is a terminal. The std fds are the
+   console, which _fstat also reports as a character device.  */
 
+#include <dramfs/dramfs_fdtable.h>
+#include <errno.h>
 #include <unistd.h>
 
 int _isatty(int file) {
-    return (file == STDOUT_FILENO || file == STDERR_FILENO);
+  if (file == STDIN_FILENO || file == STDOUT_FILENO || file == STDERR_FILENO) {
+    return 1;
+  }
+
+  errno = (dramfs_check_fd(file) < 0) ? EBADF : ENOTTY;
+  return 0;
 }
