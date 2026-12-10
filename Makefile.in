@@ -74,6 +74,7 @@ libgloss_c_srcs := \
 libgloss_hdrs := \
 	dramfs/dramfs_fdtable.h \
 	dramfs/dramfs_fs.h \
+	dramfs/dramfs_path.h \
 	dramfs/dramfs_util.h \
 	dramfs/dramfs_intf.h \
 	dramfs/dramfs_bd.h \
@@ -188,6 +189,7 @@ dramfs_mklfs_c_srcs := \
 dramfs_mklfs_hdrs := \
 	dramfs/dramfs_fdtable.h \
 	dramfs/dramfs_fs.h \
+	dramfs/dramfs_path.h \
 	dramfs/dramfs_util.h \
 	dramfs/dramfs_bd.h \
 	\

@@ -1,5 +1,6 @@
 #include <dramfs/dramfs_fdtable.h>
 #include <dramfs/dramfs_fs.h>
+#include <dramfs/dramfs_path.h>
 #include <fcntl.h>
 #include <errno.h>
 
@@ -8,6 +9,7 @@ int _open(const char *name, int flags, int mode) {
   int lfs_flags;
 
   dramfs_fs_init();
+  name = dramfs_path(name);
 
   // File open flags mapping; O_RDONLY is 0, so the access mode must be
   // compared rather than tested bit by bit

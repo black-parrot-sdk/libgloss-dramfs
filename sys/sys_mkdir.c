@@ -1,4 +1,5 @@
 #include <dramfs/dramfs_fs.h>
+#include <dramfs/dramfs_path.h>
 #include <errno.h>
 #include <sys/stat.h>
 
@@ -8,6 +9,7 @@ int _mkdir(const char *path, mode_t mode) {
   (void)mode;
 
   dramfs_fs_init();
+  path = dramfs_path(path);
 
   // No filesystem linked in, so there is nowhere to create it
   if (!lfs_ptr) {

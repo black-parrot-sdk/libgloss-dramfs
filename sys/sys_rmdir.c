@@ -1,4 +1,5 @@
 #include <dramfs/dramfs_fs.h>
+#include <dramfs/dramfs_path.h>
 #include <errno.h>
 #include <unistd.h>
 
@@ -6,6 +7,7 @@
    port.  */
 int rmdir(const char *path) {
   dramfs_fs_init();
+  path = dramfs_path(path);
 
   // No filesystem linked in, so there is nothing to remove
   if (!lfs_ptr) {
