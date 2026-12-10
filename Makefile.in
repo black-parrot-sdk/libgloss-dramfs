@@ -313,7 +313,7 @@ $$(check$(1)_bin): $$(check$(1)_srcs) $$(libgloss_libs) $$(dramfs_crt_objs) $$(l
 	-I$$(builddir) -I$$(builddir)/littlefs \
 	-T $$(libgloss_lds) -Wl,-Map=$$@.map -o $$@ $$(check$(1)_srcs)
 	$$(SIZE) $$@
-	$(4) $$@ &> $$@.out
+	$(4) $$@ > $$@.out 2>&1
 
 check_bins += $$(check$(1)_bin)
 
