@@ -32,6 +32,9 @@ int _open(const char *name, int flags, int mode) {
     return -1;
   }
 
+  // The slot may have been used before
+  dramfs_fdtable[fd].nonblock = (flags & O_NONBLOCK) != 0;
+
   lfs_file_t *fptr = dramfs_get_file(fd);
 
   int ret = lfs_file_open(&dramfs_fs, fptr, name, lfs_flags);

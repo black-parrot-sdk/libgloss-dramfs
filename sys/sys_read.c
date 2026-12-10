@@ -21,7 +21,13 @@ ssize_t _read(int fd, void *ptr, size_t len) {
       ch = dramfs_getchar();
     }
 
-    // Nothing to read now (non-blocking) or ever again (EOF)
+    // Nothing to read now (non-blocking only)
+    if (ch == DRAMFS_GETCHAR_NONE) {
+      errno = EAGAIN;
+      return -1;
+    }
+
+    // Nothing to read ever again
     if (ch < 0) return (ssize_t)0;
 
     // Keep reading while characters are immediately available

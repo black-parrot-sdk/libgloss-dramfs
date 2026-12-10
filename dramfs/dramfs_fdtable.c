@@ -22,11 +22,29 @@ int dramfs_check_fd(int fd) {
   return 0;
 }
 
+// O_NONBLOCK of the std fds, kept here since they work without a filesystem
+// (and so without a table)
+static int dramfs_std_nonblock[STDERR_FILENO + 1];
+
 int dramfs_nonblock_fd(int fd) {
-  if (dramfs_fd_in_table(fd) && dramfs_fdtable[fd].nonblock == 1) {
-    return 1;
+  if (fd >= 0 && fd <= STDERR_FILENO) {
+    return dramfs_std_nonblock[fd];
   }
 
+  return dramfs_fd_in_table(fd) && dramfs_fdtable[fd].nonblock;
+}
+
+int dramfs_set_nonblock_fd(int fd, int nonblock) {
+  if (fd >= 0 && fd <= STDERR_FILENO) {
+    dramfs_std_nonblock[fd] = nonblock;
+    return 0;
+  }
+
+  if (!dramfs_fd_in_table(fd) || !dramfs_fdtable[fd].used) {
+    return -1;
+  }
+
+  dramfs_fdtable[fd].nonblock = nonblock;
   return 0;
 }
 
