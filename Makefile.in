@@ -200,6 +200,17 @@ dramfs_mklfs_bin :=
 dramfs_mklfs_objs :=
 dramfs_mklfs_install :=
 
+# When installing into a toolchain's target directory, e.g. $RISCV/$host,
+# also link $(host)-dramfs_mklfs next to the toolchain's own $(host)-gcc.
+# The link is relative, so the toolchain can still be moved.
+# $(1): file name
+define dramfs_mklfs_link
+if [ -e $(bindir)/../../bin/$(host)-gcc ]; then \
+	ln -nsf ../$(notdir $(patsubst %/,%,$(dir $(bindir))))/$(notdir $(bindir))/$(1) \
+		$(bindir)/../../bin/$(host)-$(1); \
+fi
+endef
+
 # $(1): subdirectory
 # $(2): variable uniquifier
 # $: additional compiler flags
@@ -230,7 +241,7 @@ $$(dramfs_mklfs$(2)_bin): $$(dramfs_mklfs$(2)_c_objs)
 .PHONY: dramfs_mklfs$(2)_install
 dramfs_mklfs$(2)_install: $$(dramfs_mklfs$(2)_bin) $$(dramfs_mklfs_data)
 	install -m 755 -p -D -t $$(bindir) $$^
-	ln -nsf $$(bindir)/$$(<F) $$(bindir)/../../bin/$$(host)-$$(<F)
+	$$(call dramfs_mklfs_link,$$(<F))
 
 dramfs_mklfs_objs := $$(dramfs_mklfs$(2)_c_objs)
 dramfs_mklfs_install := dramfs_mklfs$(2)_install
