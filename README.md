@@ -21,6 +21,15 @@ the sysroot directory (`riscv64-unknown-elf-gcc -print-sysroot`).
 Use the `--libdir` configure option to adjust the location if the final
 directory component is not `/lib`.
 
+`CFLAGS` and `CPPFLAGS` go to the RISC-V compiler that builds the library,
+so they may hold target-only options such as `-march=` or `-misa-spec=`.
+`dramfs_mklfs` runs on the build machine and is compiled with `CC_FOR_BUILD`
+(default `gcc`), `CFLAGS_FOR_BUILD` (default `-g -O2`) and
+`CPPFLAGS_FOR_BUILD` instead:
+
+    $ ../configure --prefix=... --host=riscv64-unknown-elf \
+          CFLAGS="-O2 -misa-spec=20191213" CFLAGS_FOR_BUILD="-O2"
+
 When the prefix is a toolchain's target directory, as above, `make install`
 also links `${RISCV}/bin/riscv64-unknown-elf-dramfs_mklfs` to the installed
 `dramfs_mklfs`.

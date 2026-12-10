@@ -18,6 +18,14 @@ AC_ARG_VAR([CC_FOR_BUILD], [Build system C compiler])
 AC_CHECK_PROGS([CC_FOR_BUILD], [gcc cc])
 AC_SUBST([CC_FOR_BUILD])
 
+# dramfs_mklfs runs on the build system, so it must not get the RISC-V flags
+# in CFLAGS and CPPFLAGS
+AC_ARG_VAR([CFLAGS_FOR_BUILD], [Build system C compiler flags])
+AC_ARG_VAR([CPPFLAGS_FOR_BUILD], [Build system C preprocessor flags])
+AS_IF([test -z "$CFLAGS_FOR_BUILD"], [CFLAGS_FOR_BUILD="-g -O2"])
+AC_SUBST([CFLAGS_FOR_BUILD])
+AC_SUBST([CPPFLAGS_FOR_BUILD])
+
 AC_COMPILE_IFELSE([AC_LANG_PROGRAM([], [
 #ifndef __riscv
 #error "A RISC-V compiler is required"

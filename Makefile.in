@@ -20,6 +20,8 @@ srcdir := @srcdir@
 builddir := @builddir@
 
 CC_FOR_BUILD := @CC_FOR_BUILD@
+CFLAGS_FOR_BUILD ?= @CFLAGS_FOR_BUILD@ -std=c11 -pedantic -Wall
+CPPFLAGS_FOR_BUILD ?= @CPPFLAGS_FOR_BUILD@
 
 CC := @CC@
 AR := @AR@
@@ -213,30 +215,29 @@ endef
 
 # $(1): subdirectory
 # $(2): variable uniquifier
-# $: additional compiler flags
 define dramfs_mklfs
 
 dramfs_mklfs$(2)_c_objs := $$(addprefix $$(builddir)/$(1)/,$$(dramfs_mklfs_c_srcs:.c=.o))
 dramfs_mklfs$(2)_hdrs := $$(addprefix $$(builddir)/$(1)/,$$(dramfs_mklfs_hdrs))
 dramfs_mklfs$(2)_bin := $$(builddir)/$(1)/dramfs_mklfs
 
-dramfs_mklfs$(2)_CFLAGS := $$(CFLAGS)
+dramfs_mklfs$(2)_CFLAGS := $$(CFLAGS_FOR_BUILD)
 dramfs_mklfs$(2)_CFLAGS += -D_DEFAULT_SOURCE -D_BSD_SOURCE
 dramfs_mklfs$(2)_CFLAGS += -I$$(builddir)/$(1)
 dramfs_mklfs$(2)_CFLAGS += -I$$(builddir)/$(1)/littlefs
 dramfs_mklfs$(2)_CFLAGS += -I$$(builddir)/$(1)/dramfs
-dramfs_mklfs$(2)_CPPFLAGS := $$(CPPFLAGS)
+dramfs_mklfs$(2)_CPPFLAGS := $$(CPPFLAGS_FOR_BUILD)
 
 $$(dramfs_mklfs$(2)_hdrs): $$(builddir)/$(1)/%.h: $$(srcdir)/%.h
 	@mkdir -p $$(dir $$@)
 	cp $$< $$@
 
-$$(dramfs_mklfs$(2)_c_objs): $$(builddir)/$(1)/%.o: $$(srcdir)/%.c $$(dramfs_mklfs_hdrs)
+$$(dramfs_mklfs$(2)_c_objs): $$(builddir)/$(1)/%.o: $$(srcdir)/%.c $$(dramfs_mklfs$(2)_hdrs)
 	@mkdir -p $$(dir $$@)
-	$(CC_FOR_BUILD) $$(dramfs_mklfs_CFLAGS) $ $$(dramfs_mklfs_CPPFLAGS) -c -o $$@ $$<
+	$(CC_FOR_BUILD) $$(dramfs_mklfs$(2)_CFLAGS) $$(dramfs_mklfs$(2)_CPPFLAGS) -c -o $$@ $$<
 
 $$(dramfs_mklfs$(2)_bin): $$(dramfs_mklfs$(2)_c_objs)
-	$(CC_FOR_BUILD) $$(dramfs_mklfs_CFLAGS) $ $$(dramfs_mklfs_CPPFLAGS) -o $$@ $$^
+	$(CC_FOR_BUILD) $$(dramfs_mklfs$(2)_CFLAGS) $$(dramfs_mklfs$(2)_CPPFLAGS) -o $$@ $$^
 
 .PHONY: dramfs_mklfs$(2)_install
 dramfs_mklfs$(2)_install: $$(dramfs_mklfs$(2)_bin) $$(dramfs_mklfs_data)

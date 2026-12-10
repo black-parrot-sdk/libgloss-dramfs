@@ -584,6 +584,8 @@ PACKAGE_URL=''
 ac_subst_vars='LTLIBOBJS
 LIBOBJS
 MULTILIB
+CPPFLAGS_FOR_BUILD
+CFLAGS_FOR_BUILD
 CC_FOR_BUILD
 target
 host_os
@@ -657,7 +659,9 @@ CFLAGS
 LDFLAGS
 LIBS
 CPPFLAGS
-CC_FOR_BUILD'
+CC_FOR_BUILD
+CFLAGS_FOR_BUILD
+CPPFLAGS_FOR_BUILD'
 
 
 # Initialize some variables set by options.
@@ -1302,6 +1306,10 @@ Some influential environment variables:
               you have headers in a nonstandard directory <include dir>
   CC_FOR_BUILD
               Build system C compiler
+  CFLAGS_FOR_BUILD
+              Build system C compiler flags
+  CPPFLAGS_FOR_BUILD
+              Build system C preprocessor flags
 
 Use these variables to override the choices made by `configure' or to help
 it to find libraries and programs with nonstandard names/locations.
@@ -2989,6 +2997,16 @@ fi
 
   test -n "$CC_FOR_BUILD" && break
 done
+
+
+
+# dramfs_mklfs runs on the build system, so it must not get the RISC-V flags
+# in CFLAGS and CPPFLAGS
+
+
+if test -z "$CFLAGS_FOR_BUILD"; then :
+  CFLAGS_FOR_BUILD="-g -O2"
+fi
 
 
 
