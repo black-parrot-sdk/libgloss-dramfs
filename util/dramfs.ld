@@ -79,7 +79,7 @@ SECTIONS
 
     . = ALIGN(8);
     .data : ALIGN (8) {
-        *(.data)
+        *(.data .data.*)
         *(.gnu.linkonce.d.*)
     }
 
