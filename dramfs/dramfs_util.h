@@ -1,4 +1,11 @@
+#ifndef DRAMFS_UTIL_H
+#define DRAMFS_UTIL_H
+
 #include <littlefs/lfs.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 // Check if a path is a regular file
 int is_file(const char*);
@@ -11,3 +18,9 @@ int cp_file_to_lfs(const char*, lfs_t*);
 
 // Copy a file/directory recursively to lfs struct
 int lfs_cp(const char*, lfs_t*);
+
+#ifdef __cplusplus
+}  // extern "C"
+#endif
+
+#endif  // DRAMFS_UTIL_H

@@ -2,6 +2,10 @@
 #ifndef DRAMFS_INTF_H
 #define DRAMFS_INTF_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 // Exit routine: exit() calls this routine
 // Definition provided externally by user
 extern void dramfs_exit(int);
@@ -18,5 +22,9 @@ extern void dramfs_sendchar(int);
 // Returns a character (0-255), DRAMFS_GETCHAR_NONE or DRAMFS_GETCHAR_EOF
 // Optional: the default returns DRAMFS_GETCHAR_EOF, so stdin reads see EOF
 extern int dramfs_getchar(void);
+
+#ifdef __cplusplus
+}  // extern "C"
+#endif
 
 #endif

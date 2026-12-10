@@ -3,6 +3,10 @@
 
 #include <littlefs/lfs.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 // File system memory pointer defined by littlefs BD
 extern uint8_t *lfs_ptr;
 
@@ -18,5 +22,9 @@ int dramfs_set_errno(int lfs_err);
 
 // LFS init routine: Should be called before calling main
 void dramfs_fs_init(void) __attribute__((constructor));
+
+#ifdef __cplusplus
+}  // extern "C"
+#endif
 
 #endif  // DRAMFS_FS_H

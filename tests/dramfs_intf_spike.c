@@ -1,4 +1,5 @@
 
+#include <dramfs/dramfs_intf.h>
 #include <stdint.h>
 #include <unistd.h>
 

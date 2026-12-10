@@ -1,3 +1,4 @@
+#include <dramfs/dramfs_intf.h>
 
 void dramfs_exit(int code) {
   char *exit_addr = (char *)0x102000;
