@@ -15,6 +15,7 @@ extern "C" {
 typedef struct dramfs_fd_entry {
   int used;
   int nonblock;
+  int accmode;  // O_RDONLY, O_WRONLY or O_RDWR from open()
   lfs_file_t file;
 } dramfs_fd_entry_t;
 

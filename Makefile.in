@@ -64,20 +64,20 @@ libgloss_c_srcs := \
 	dramfs/dramfs_fdtable.c \
 	dramfs/dramfs_fs.c \
 	dramfs/dramfs_intf.c \
+	dramfs/dramfs_bd.c \
 	\
 	littlefs/lfs.c \
-	littlefs/lfs_util.c \
-	littlefs/bd/lfs_bd.c
+	littlefs/lfs_util.c
 
 libgloss_hdrs := \
 	dramfs/dramfs_fdtable.h \
 	dramfs/dramfs_fs.h \
 	dramfs/dramfs_util.h \
 	dramfs/dramfs_intf.h \
+	dramfs/dramfs_bd.h \
 	\
 	littlefs/lfs.h \
 	littlefs/lfs_util.h \
-	littlefs/bd/lfs_bd.h \
 	encoding.h
 
 specs_newlib := $(srcdir)/util/dramfs.specs
@@ -125,11 +125,7 @@ $$(libgloss$(2)_lib): $$(libgloss$(2)_c_objs)
 .PHONY: libgloss$(2)_install
 libgloss$(2)_install: $$(libgloss$(2)_lib) $$(libgloss_data)
 	install -m 644 -p -D -t $$(libdir)/$(1)/ $$^
-	mkdir -p $$(includedir)
-	rsync -a --include='*/' --include='*.h' --exclude='*' $$(srcdir)/encoding.h $$(includedir)/encoding.h
-	rsync -a --include='*/' --include='*.h' --exclude='*' $$(srcdir)/littlefs/ $$(includedir)/littlefs/
-	rsync -a --include='*/' --include='*.h' --exclude='*' $$(srcdir)/dramfs/ $$(includedir)/dramfs/
-	find $$(includedir) -name "*.h" -exec sed -i 's^include "lfs.h"^include <littlefs/lfs.h>^g' {} \;
+	$$(foreach h,$$(libgloss_hdrs),install -m 644 -p -D $$(srcdir)/$$(h) $$(includedir)/$$(h) && ) true
 
 libgloss_objs += $$(libgloss$(2)_c_objs)
 libgloss_libs += $$(libgloss$(2)_lib)
@@ -183,19 +179,19 @@ endef
 dramfs_mklfs_c_srcs := \
 	dramfs/dramfs_mklfs.c \
 	dramfs/dramfs_util.c \
+	dramfs/dramfs_bd.c \
 	\
 	littlefs/lfs.c \
-	littlefs/lfs_util.c \
-	littlefs/bd/lfs_bd.c
+	littlefs/lfs_util.c
 
 dramfs_mklfs_hdrs := \
 	dramfs/dramfs_fdtable.h \
 	dramfs/dramfs_fs.h \
 	dramfs/dramfs_util.h \
+	dramfs/dramfs_bd.h \
 	\
 	littlefs/lfs.h \
-	littlefs/lfs_util.h \
-	littlefs/bd/lfs_bd.h
+	littlefs/lfs_util.h
 
 dramfs_mklfs_bin :=
 dramfs_mklfs_objs :=

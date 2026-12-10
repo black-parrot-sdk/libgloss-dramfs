@@ -23,7 +23,6 @@ int _open(const char *name, int flags, int mode) {
   lfs_flags |= (flags & O_CREAT) ? LFS_O_CREAT : 0;
   lfs_flags |= (flags & O_TRUNC) ? LFS_O_TRUNC : 0;
   lfs_flags |= (flags & O_EXCL) ? LFS_O_EXCL : 0;
-  lfs_flags |= (flags & O_NONBLOCK) ? LFS_O_NONBLOCK : 0;
 
   int fd = dramfs_reserve_fd();
   if (fd < 0) {
@@ -34,6 +33,7 @@ int _open(const char *name, int flags, int mode) {
 
   // The slot may have been used before
   dramfs_fdtable[fd].nonblock = (flags & O_NONBLOCK) != 0;
+  dramfs_fdtable[fd].accmode = flags & O_ACCMODE;
 
   lfs_file_t *fptr = dramfs_get_file(fd);
 
