@@ -108,8 +108,9 @@ do this.
    and an empty `envp` onto its stack, as a loader would, and jumps to
    newlib's `_start`.
 3. newlib's `_start` clears `.bss`, registers the destructors
-   (`__libc_fini_array`) and runs the constructors. One of them mounts the
-   filesystem; `open()` and `stat()` also mount it on first use.
+   (`__libc_fini_array`) and runs the constructors. The filesystem is not
+   mounted here: `open()`, `stat()` and the other path calls mount it on
+   first use, so a program that uses no files does not pay for the mount.
 4. The last constructor (`dramfs_crtend.o`) releases the other harts, which
    call `__main(argc, argv)`. The default `__main` sleeps in `wfi`; a
    multi-hart program defines its own. newlib is built without locks, so
@@ -150,9 +151,8 @@ the symbols that `dramfs.ld` does: `__global_pointer$`, `__bss_start`,
 
 To use only the library with your own startup code, link with `-nostartfiles`
 and `-Wl,--start-group -lc -lgloss_dramfs -Wl,--end-group`. Your linker
-script must define `_end` and `__heap_end`, the bounds of the heap. Either
-run the constructors (`__libc_init_array`) or call `dramfs_fs_init()` before
-using the filesystem.
+script must define `_end` and `__heap_end`, the bounds of the heap. The
+filesystem mounts itself on first use, so it needs no setup.
 
 ## Example Usage
 

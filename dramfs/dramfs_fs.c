@@ -14,9 +14,9 @@ __attribute__((weak,used)) struct lfs_config dramfs_fs_cfg = {0};
 
 // Init routine for Newlib FS
 //
-// Runs as a constructor, and the path-based syscalls call it too: user
-// constructors may run before this one and already use the filesystem.
-// Safe to call more than once.
+// Called by the path-based syscalls, which every use of the filesystem
+// starts with, so the mount happens on first use rather than at startup
+// (mounting reads every metadata block). Safe to call more than once.
 void dramfs_fs_init(void) {
   static int mounted = 0;
   if (mounted) return;
