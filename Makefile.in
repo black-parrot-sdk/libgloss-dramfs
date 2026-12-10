@@ -125,9 +125,8 @@ $$(libgloss$(2)_lib): $$(libgloss$(2)_c_objs)
 	$$(AR) rcs $$@ $$^
 
 .PHONY: libgloss$(2)_install
-libgloss$(2)_install: $$(libgloss$(2)_lib) $$(libgloss_data)
+libgloss$(2)_install: $$(libgloss$(2)_lib) $$(libgloss_data) | libgloss_hdrs_install
 	install -m 644 -p -D -t $$(libdir)/$(1)/ $$^
-	$$(foreach h,$$(libgloss_hdrs),install -m 644 -p -D $$(srcdir)/$$(h) $$(includedir)/$$(h) && ) true
 
 libgloss_objs += $$(libgloss$(2)_c_objs)
 libgloss_libs += $$(libgloss$(2)_lib)
@@ -247,6 +246,12 @@ dramfs_mklfs_install := dramfs_mklfs$(2)_install
 dramfs_mklfs_bin := $$(dramfs_mklfs$(2)_bin)
 
 endef
+
+# The headers are the same for every multilib, so install them once:
+# installing the same file from parallel jobs can fail
+.PHONY: libgloss_hdrs_install
+libgloss_hdrs_install:
+	$(foreach h,$(libgloss_hdrs),install -m 644 -p -D $(srcdir)/$(h) $(includedir)/$(h) && ) true
 
 define libgloss_multilib
 $(eval arch := $(patsubst %/,%,$(dir $(1))))
