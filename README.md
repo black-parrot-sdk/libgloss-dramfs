@@ -61,16 +61,19 @@ writes it out as a C file to link into the program:
   faster than 128-byte ones), but each directory takes at least two blocks.
 - The image is `block_size * block_count` bytes, all of it free space for the
   program to use beyond the files it starts with.
+- Each file or directory keeps the path it is given, relative to the root of
+  the image, except that a `..` that would climb above the root is dropped:
+  `../data/x.txt` is stored as `data/x.txt`.
 - `-n` sets how many files can be open at once, counting stdin, stdout and
   stderr (default 128).
-- Regenerate `lfs.c` whenever libgloss-dramfs changes its littlefs version:
-  a file generated for another on-disk format fails to compile.
+- An `lfs.c` made for an on-disk format that the library's littlefs cannot
+  mount, such as one from littlefs v1, fails to compile: regenerate it.
 
 The program reads and writes the filesystem with newlib's stdio or the POSIX
 calls: `open`, `read`, `write`, `lseek`, `close`, `stat`, `fstat`, `unlink`,
 `remove`, `rename`, `link`, `mkdir` and `rmdir`. Paths may be absolute or
-relative to the root; there is no current directory. Some behaviours differ
-from POSIX:
+relative to the root; there is no current directory, and `..` at the root is
+the root, as in POSIX. Some behaviours differ from POSIX:
 - littlefs has no hard links, so `link()` copies the file.
 - newlib's `rename()` is a `link()` followed by an `unlink()`, so it fails if
   the new name exists and cannot rename directories.

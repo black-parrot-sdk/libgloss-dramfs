@@ -152,9 +152,11 @@ int main(int argc, char *argv[]) {
   printf("#include <dramfs/dramfs_fdtable.h>\n");
   printf("\n");
 
-  // An image is only readable by the littlefs it was made with
-  printf("#if LFS_DISK_VERSION != 0x%08x\n", LFS_DISK_VERSION);
-  printf("#error \"This file was generated for another littlefs version: regenerate it with dramfs_mklfs\"\n");
+  // littlefs mounts an image with the same major disk version and an equal
+  // or older minor one
+  printf("#if (LFS_DISK_VERSION >> 16) != 0x%x || (LFS_DISK_VERSION & 0xffff) < 0x%x\n",
+         LFS_DISK_VERSION_MAJOR, LFS_DISK_VERSION_MINOR);
+  printf("#error \"This file was generated for an incompatible littlefs version: regenerate it with dramfs_mklfs\"\n");
   printf("#endif\n\n");
 
   printf(
