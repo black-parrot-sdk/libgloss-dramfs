@@ -26,20 +26,30 @@ static uintptr_t syscall(uintptr_t which, uint64_t arg0, uint64_t arg1,
   return magic_mem[0];
 }
 
+// Console output is sent a line at a time
+static __thread char buf[64] __attribute__((aligned(64)));
+static __thread int buflen = 0;
+
+static void flush(void) {
+  if (buflen > 0) {
+    syscall(SYS_write, 1, (uintptr_t)buf, buflen);
+    buflen = 0;
+  }
+}
+
 void dramfs_exit(int code) {
+  // Print a last line that has no trailing newline
+  flush();
+
   // Keep the code out of tohost's device bits (63:56), even when negative
   tohost = ((uint64_t)(uint32_t)code << 1) | 1;
   while (1);
 }
 
 void dramfs_sendchar(int ch) {
-  static __thread char buf[64] __attribute__((aligned(64)));
-  static __thread int buflen = 0;
-
   buf[buflen++] = ch;
 
   if (ch == '\n' || buflen == sizeof(buf)) {
-    syscall(SYS_write, 1, (uintptr_t)buf, buflen);
-    buflen = 0;
+    flush();
   }
 }
