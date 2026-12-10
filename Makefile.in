@@ -52,8 +52,10 @@ libgloss_c_srcs := \
 	sys/sys_kill.c \
 	sys/sys_link.c \
 	sys/sys_lseek.c \
+	sys/sys_mkdir.c \
 	sys/sys_open.c \
 	sys/sys_read.c \
+	sys/sys_rmdir.c \
 	sys/sys_sbrk.c \
 	sys/sys_stat.c \
 	sys/sys_times.c \
