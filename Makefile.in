@@ -55,7 +55,6 @@ libgloss_c_srcs := \
 	sys/sys_fstat.c \
 	sys/sys_fstatat.c \
 	sys/sys_getcwd.c \
-	sys/sys_getentropy.c \
 	sys/sys_getpid.c \
 	sys/sys_gettimeofday.c \
 	sys/sys_isatty.c \

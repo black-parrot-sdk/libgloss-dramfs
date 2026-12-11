@@ -114,8 +114,8 @@ POSIX:
 - There is no `opendir()`/`readdir()`.
 
 `sysconf()` answers `_SC_OPEN_MAX` (the `-n` of `dramfs_mklfs`) and
-`_SC_CLK_TCK`. `getentropy()` fails with `ENOSYS`, as there is no source of
-randomness.
+`_SC_CLK_TCK`. There is no source of randomness, so a program that calls
+`getentropy()` or newlib's `arc4random()` fails to link.
 
 ## Startup
 
