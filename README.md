@@ -128,7 +128,11 @@ do this.
    flushes stdio and calls `dramfs_exit`.
 
 A trap calls the weak `handle_trap(epc, cause, tval, regs)`. The default
-calls `exit` with the exception code, or its negative for an interrupt.
+ends the program with `_exit`, without running `atexit` handlers or flushing
+stdio, so a partial line of buffered output is lost. Its exit code is 128 plus
+the exception code (128-191), or 192 plus the interrupt code (192-255): it
+survives platforms that keep only the low 8 bits, and programs by convention
+exit with 0-127.
 
 Hart IDs must run from 0 to N-1, since each hart's stack is found by
 indexing from `__stack_start` with `mhartid`.
