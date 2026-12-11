@@ -7,6 +7,8 @@
 #include <dramfs/dramfs_util.h>
 #include <dramfs/dramfs_bd.h>
 #include <littlefs/lfs.h>
+#include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -40,6 +42,15 @@ uint8_t *lfs_ptr;
 // one means fewer scans of the filesystem for free blocks while writing.
 #define DRAMFS_LOOKAHEAD_SIZE 32
 
+// A whole decimal number from 0 to INT_MAX, or -1 if s is anything else
+static int parse_count(const char *s) {
+  char *end;
+  errno = 0;
+  long v = strtol(s, &end, 10);
+  if (end == s || *end != '\0' || errno != 0 || v < 0 || v > INT_MAX) return -1;
+  return (int)v;
+}
+
 int main(int argc, char *argv[]) {
   int block_size;
   int block_count;
@@ -56,7 +67,7 @@ int main(int argc, char *argv[]) {
       fputs(usage, stderr);
       return -1;
     }
-    max_fds = atoi(optarg);
+    max_fds = parse_count(optarg);
     if (max_fds <= STDERR_FILENO + 1) {
       fprintf(stderr,
               "dramfs_mklfs: -n must be at least %d (fds 0-%d are stdio)\n",
@@ -70,8 +81,8 @@ int main(int argc, char *argv[]) {
     return -1;
   }
 
-  block_size = atoi(argv[optind]);
-  block_count = atoi(argv[optind + 1]);
+  block_size = parse_count(argv[optind]);
+  block_count = parse_count(argv[optind + 1]);
 
   // littlefs needs room for its metadata in each block
   if (block_size < 128 || block_size % DRAMFS_RW_SIZE != 0 || block_count < 2) {
@@ -159,6 +170,8 @@ int main(int argc, char *argv[]) {
   printf("#error \"This file was generated for an incompatible littlefs version: regenerate it with dramfs_mklfs\"\n");
   printf("#endif\n\n");
 
+  // The fields in the order struct lfs_config declares them, which C++
+  // requires of designated initializers
   printf(
       "// LFS configuration\n"
       "struct lfs_config dramfs_fs_cfg = {\n"
@@ -172,9 +185,9 @@ int main(int argc, char *argv[]) {
       "    .prog_size      = %lu,\n"
       "    .block_size     = %lu,\n"
       "    .block_count    = %lu,\n"
+      "    .block_cycles   = -1,\n"
       "    .cache_size     = %lu,\n"
       "    .lookahead_size = %lu,\n"
-      "    .block_cycles   = -1,\n"
       "};\n\n",
       (unsigned long)lfs_cfg.read_size, (unsigned long)lfs_cfg.prog_size,
       (unsigned long)lfs_cfg.block_size, (unsigned long)lfs_cfg.block_count,
@@ -183,14 +196,15 @@ int main(int argc, char *argv[]) {
   printf("uint8_t lfs_mem[] = {");
 
   // dump fs memory to stdout in C array format
-  for (int i = 0; i < block_size * block_count; i++) {
+  size_t image_size = (size_t)block_size * (size_t)block_count;
+  for (size_t i = 0; i < image_size; i++) {
     if (i % block_size == 0) {
       putchar('\n');
     }
 
     printf("0x%0x", lfs_ptr[i]);
 
-    if (i != (block_size * block_count) - 1) putchar(',');
+    if (i != image_size - 1) putchar(',');
 
     putchar('\n');
   }
