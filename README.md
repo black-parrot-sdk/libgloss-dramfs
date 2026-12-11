@@ -56,6 +56,21 @@ Porting libgloss-dramfs takes the following steps:
 Include `<dramfs/dramfs_intf.h>` in the file that implements the hooks, so they
 keep C linkage when it is compiled as C++.
 
+### Console input
+
+Reads from stdin block until `dramfs_getchar` returns a character. After
+`dramfs_set_nonblock_fd(STDIN_FILENO, 1)` (from `<dramfs/dramfs_fdtable.h>`),
+a read that finds no character fails with `EAGAIN` instead. RISC-V newlib's
+`fcntl()` always fails with `ENOSYS`, so `fcntl(F_SETFL, O_NONBLOCK)` cannot
+do this.
+
+### Program arguments
+
+`main` gets `argc` and `argv` from the symbols `__argc` (a `long long`) and
+`__argv` (an array of `argc` strings followed by `NULL`). The defaults give
+`argc` 1 and `argv[0]` `"panicroom"`. Define both to override them, as
+[tests/args.c](tests/args.c) does. `envp` is empty.
+
 ## Filesystem
 
 The filesystem is [littlefs](https://github.com/littlefs-project/littlefs)
@@ -98,21 +113,6 @@ POSIX:
 `sysconf()` answers `_SC_OPEN_MAX` (the `-n` of `dramfs_mklfs`) and
 `_SC_CLK_TCK`. `getentropy()` fails with `ENOSYS`, as there is no source of
 randomness.
-
-### Console input
-
-Reads from stdin block until `dramfs_getchar` returns a character. After
-`dramfs_set_nonblock_fd(STDIN_FILENO, 1)` (from `<dramfs/dramfs_fdtable.h>`),
-a read that finds no character fails with `EAGAIN` instead. RISC-V newlib's
-`fcntl()` always fails with `ENOSYS`, so `fcntl(F_SETFL, O_NONBLOCK)` cannot
-do this.
-
-### Program arguments
-
-`main` gets `argc` and `argv` from the symbols `__argc` (a `long long`) and
-`__argv` (an array of `argc` strings followed by `NULL`). The defaults give
-`argc` 1 and `argv[0]` `"panicroom"`. Define both to override them, as
-[tests/args.c](tests/args.c) does. `envp` is empty.
 
 ## Startup
 
