@@ -234,6 +234,9 @@ dramfs_mklfs$(2)_bin := $$(builddir)/$(1)/dramfs_mklfs
 
 dramfs_mklfs$(2)_CFLAGS := $$(CFLAGS_FOR_BUILD)
 dramfs_mklfs$(2)_CFLAGS += -D_DEFAULT_SOURCE -D_BSD_SOURCE
+# littlefs prints its messages to stdout, which is the generated C file;
+# dramfs_mklfs reports failures itself
+dramfs_mklfs$(2)_CFLAGS += -DLFS_NO_DEBUG -DLFS_NO_WARN -DLFS_NO_ERROR
 dramfs_mklfs$(2)_CFLAGS += -I$$(builddir)/$(1)
 dramfs_mklfs$(2)_CFLAGS += -I$$(builddir)/$(1)/littlefs
 dramfs_mklfs$(2)_CFLAGS += -I$$(builddir)/$(1)/dramfs
