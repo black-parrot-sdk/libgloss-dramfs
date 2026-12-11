@@ -1,5 +1,10 @@
+// -std=c11 hides the POSIX declarations, AT_FDCWD and the like
+#define _DEFAULT_SOURCE
+
 #include <dramfs/dramfs_fdtable.h>
 #include <dramfs/dramfs_fs.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <unistd.h>
 
 dramfs_fd_entry_t *dramfs_fdtable __attribute__((weak,used)) = NULL;
@@ -82,4 +87,13 @@ lfs_file_t *dramfs_get_file(int fd) {
     return NULL;
   }
   return &dramfs_fdtable[fd].file;
+}
+
+int dramfs_check_dirfd(int dirfd, const char *path) {
+  if (path[0] == '/' || dirfd == AT_FDCWD) {
+    return 0;
+  }
+
+  errno = (dramfs_check_fd(dirfd) == 0) ? ENOTDIR : EBADF;
+  return -1;
 }

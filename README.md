@@ -21,6 +21,15 @@ the sysroot directory (`riscv64-unknown-elf-gcc -print-sysroot`).
 Use the `--libdir` configure option to adjust the location if the final
 directory component is not `/lib`.
 
+`CFLAGS` and `CPPFLAGS` go to the RISC-V compiler that builds the library,
+so they may hold target-only options such as `-march=` or `-misa-spec=`.
+`dramfs_mklfs` runs on the build machine and is compiled with `CC_FOR_BUILD`
+(default `gcc`), `CFLAGS_FOR_BUILD` (default `-g -O2`) and
+`CPPFLAGS_FOR_BUILD` instead:
+
+    $ ../configure --prefix=... --host=riscv64-unknown-elf \
+          CFLAGS="-O2 -misa-spec=20191213" CFLAGS_FOR_BUILD="-O2"
+
 When the prefix is a toolchain's target directory, as above, `make install`
 also links `${RISCV}/bin/riscv64-unknown-elf-dramfs_mklfs` to the installed
 `dramfs_mklfs`.
@@ -47,6 +56,9 @@ Porting libgloss-dramfs takes the following steps:
 Include `<dramfs/dramfs_intf.h>` in the file that implements the hooks, so they
 keep C linkage when it is compiled as C++.
 
+`<dramfs/encoding.h>` defines the RISC-V CSR bits and numbers that the
+startup code uses, and `read_csr()`/`write_csr()`.
+
 ### Console input
 
 Reads from stdin block until `dramfs_getchar` returns a character. After
@@ -62,6 +74,55 @@ do this.
 `argc` 1 and `argv[0]` `"panicroom"`. Define both to override them, as
 [tests/args.c](tests/args.c) does. `envp` is empty.
 
+## Filesystem
+
+The filesystem is [littlefs](https://github.com/littlefs-project/littlefs)
+v2, used unmodified from upstream (the `littlefs` submodule). Its image lives
+in RAM: `dramfs_mklfs` builds it on the host from files and directories and
+writes it out as a C file to link into the program:
+
+    $ dramfs_mklfs [-n <max_fds>] <block_size> <block_count> [files or directories] > lfs.c
+
+- `block_size` must be a multiple of 32 and at least 128. Larger blocks make
+  reading and writing large files faster (1 KiB blocks read about 4 times
+  faster than 128-byte ones), but each directory takes at least two blocks.
+- The image is `block_size * block_count` bytes, all of it free space for the
+  program to use beyond the files it starts with.
+- Each file or directory keeps the path it is given, relative to the root of
+  the image, except that a `..` that would climb above the root is dropped:
+  `../data/x.txt` is stored as `data/x.txt`.
+- `-n` sets how many files can be open at once, counting stdin, stdout and
+  stderr (default 128).
+- An `lfs.c` made for an on-disk format that the library's littlefs cannot
+  mount, such as one from littlefs v1, fails to compile: regenerate it.
+
+The program reads and writes the filesystem with newlib's stdio or the POSIX
+calls: `open`, `openat`, `read`, `write`, `lseek`, `close`, `stat`, `fstat`,
+`lstat`, `fstatat`, `access`, `faccessat`, `unlink`, `remove`, `rename`,
+`link`, `mkdir` and `rmdir`. Paths may be absolute or relative to the root,
+and `..` at the root is the root, as in POSIX. Some behaviours differ from
+POSIX:
+- There is no current directory other than the root: `getcwd()` returns `/`,
+  `chdir()` works only for the root, and the `*at()` calls take a relative
+  path only with `AT_FDCWD`.
+- littlefs has no hard links, so `link()` copies the file.
+- newlib's `rename()` is a `link()` followed by an `unlink()`, so it fails if
+  the new name exists and cannot rename directories.
+- There are no permissions, owners, times or symbolic links: `access()`
+  checks only that the file exists, `chmod()`, `chown()` and `utime()`
+  succeed and change nothing, and `lstat()` is `stat()`. newlib declares
+  neither `lstat()` nor `utime()` for RISC-V, so a program that calls them
+  must declare them itself.
+- There is no `opendir()`/`readdir()`. To list a directory, call
+  `dramfs_fs_init()` and then littlefs's `lfs_dir_open()`, `lfs_dir_read()`
+  and `lfs_dir_close()` on `dramfs_fs`, all from `<dramfs/dramfs_fs.h>`.
+  Any direct use of `dramfs_fs` needs `dramfs_fs_init()` first, as the
+  filesystem is not mounted until then.
+
+`sysconf()` answers `_SC_OPEN_MAX` (the `-n` of `dramfs_mklfs`) and
+`_SC_CLK_TCK`. There is no source of randomness, so a program that calls
+`getentropy()` or newlib's `arc4random()` fails to link.
+
 ## Startup
 
 `dramfs.specs` links two startup objects around the toolchain's own newlib
@@ -76,8 +137,12 @@ do this.
    and an empty `envp` onto its stack, as a loader would, and jumps to
    newlib's `_start`.
 3. newlib's `_start` clears `.bss`, registers the destructors
-   (`__libc_fini_array`) and runs the constructors. One of them mounts the
-   filesystem; `open()` and `stat()` also mount it on first use.
+   (`__libc_fini_array`) and runs the constructors. The filesystem is not
+   mounted here: `open()`, `stat()` and the other path calls mount it on
+   first use, so a program that uses no files does not pay for the mount.
+   The first such call reads every metadata block of the image and
+   allocates littlefs's buffers from the heap; a program that times only
+   part of its run sees that cost in its first file call.
 4. The last constructor (`dramfs_crtend.o`) releases the other harts, which
    call `__main(argc, argv)`. The default `__main` sleeps in `wfi`; a
    multi-hart program defines its own. newlib is built without locks, so
@@ -86,7 +151,11 @@ do this.
    flushes stdio and calls `dramfs_exit`.
 
 A trap calls the weak `handle_trap(epc, cause, tval, regs)`. The default
-calls `exit` with the exception code, or its negative for an interrupt.
+ends the program with `_exit`, without running `atexit` handlers or flushing
+stdio, so a partial line of buffered output is lost. Its exit code is 128 plus
+the exception code (128-191), or 192 plus the interrupt code (192-255): it
+survives platforms that keep only the low 8 bits, and programs by convention
+exit with 0-127.
 
 Hart IDs must run from 0 to N-1, since each hart's stack is found by
 indexing from `__stack_start` with `mhartid`.
@@ -118,9 +187,9 @@ the symbols that `dramfs.ld` does: `__global_pointer$`, `__bss_start`,
 
 To use only the library with your own startup code, link with `-nostartfiles`
 and `-Wl,--start-group -lc -lgloss_dramfs -Wl,--end-group`. Your linker
-script must define `_end` and `__heap_end`, the bounds of the heap. Either
-run the constructors (`__libc_init_array`) or call `dramfs_fs_init()` before
-using the filesystem.
+script must define `_end` and `__heap_end`, the bounds of the heap. The
+filesystem mounts itself on first use of a file, so it needs no setup
+unless the program uses littlefs's API directly.
 
 ## Example Usage
 

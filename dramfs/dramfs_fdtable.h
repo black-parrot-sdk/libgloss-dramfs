@@ -15,6 +15,7 @@ extern "C" {
 typedef struct dramfs_fd_entry {
   int used;
   int nonblock;
+  int accmode;  // O_RDONLY, O_WRONLY or O_RDWR from open()
   lfs_file_t file;
 } dramfs_fd_entry_t;
 
@@ -36,6 +37,11 @@ int dramfs_reserve_fd(void);
 int dramfs_free_fd(int fd);
 
 lfs_file_t *dramfs_get_file(int fd);
+
+// For the *at() calls: 0 if path can be looked up from dirfd, else -1 with
+// errno set. There is no current directory and no descriptor that names a
+// directory, so a relative path needs dirfd AT_FDCWD, which is the root.
+int dramfs_check_dirfd(int dirfd, const char *path);
 
 #ifdef __cplusplus
 }  // extern "C"

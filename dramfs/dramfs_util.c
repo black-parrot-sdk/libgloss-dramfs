@@ -4,6 +4,7 @@
 // 08/15/2019
 
 #include <dirent.h>
+#include <dramfs/dramfs_path.h>
 #include <dramfs/dramfs_util.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -59,7 +60,9 @@ int cp_file_to_lfs(const char* path, lfs_t* lfs) {
     return -1;
   }
 
-  if (lfs_mkdir_parents(path, lfs) < 0) {
+  // The path in lfs, without any ".." above the root: "../x" is "x"
+  const char* lfs_path = dramfs_path(path);
+  if (lfs_mkdir_parents(lfs_path, lfs) < 0) {
     return -1;
   }
 
@@ -70,10 +73,18 @@ int cp_file_to_lfs(const char* path, lfs_t* lfs) {
     return -1;
   }
 
-  // create a lfs file for writing
+  // create a lfs file for writing; one that exists came from another input
+  // with the same path in the image, such as x and ../x
   lfs_file_t lfs_file;
-  if (lfs_file_open(lfs, &lfs_file, path, LFS_O_WRONLY | LFS_O_CREAT) < 0) {
-    fprintf(stderr, "LFS file open error %s\n", path);
+  int open_err = lfs_file_open(lfs, &lfs_file, lfs_path,
+                               LFS_O_WRONLY | LFS_O_CREAT | LFS_O_EXCL);
+  if (open_err < 0) {
+    if (open_err == LFS_ERR_EXIST) {
+      fprintf(stderr, "dramfs_mklfs: %s is in the image already, as /%s\n",
+              path, lfs_path + strspn(lfs_path, "/"));
+    } else {
+      fprintf(stderr, "LFS file open error %s (%d)\n", path, open_err);
+    }
     fclose(infile);
     return -1;
   }
@@ -117,7 +128,8 @@ int lfs_cp(const char* path, lfs_t* lfs) {
     struct dirent* ent;
 
     if ((dir = opendir(path))) {
-      if (lfs_mkdir_parents(path, lfs) < 0 || lfs_mkdir_exist_ok(lfs, path) < 0) {
+      const char* lfs_path = dramfs_path(path);
+      if (lfs_mkdir_parents(lfs_path, lfs) < 0 || lfs_mkdir_exist_ok(lfs, lfs_path) < 0) {
         closedir(dir);
         return -1;
       }

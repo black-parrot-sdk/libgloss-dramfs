@@ -4,6 +4,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 #include <errno.h>
+#include <fcntl.h>
 
 /* Write to a file.  */
 ssize_t _write(int fd, const void *ptr, size_t len) {
@@ -22,7 +23,10 @@ ssize_t _write(int fd, const void *ptr, size_t len) {
     return -1;
   }
 
-  if (dramfs_check_fd(fd) < 0) {
+  // littlefs only asserts the open mode, and asserts are compiled out, so
+  // a file opened read-only would otherwise be written
+  if (dramfs_check_fd(fd) < 0 ||
+      dramfs_fdtable[fd].accmode == O_RDONLY) {
     errno = EBADF;
     return -1;
   }

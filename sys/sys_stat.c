@@ -1,4 +1,5 @@
 #include <dramfs/dramfs_fs.h>
+#include <dramfs/dramfs_path.h>
 #include <errno.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -9,6 +10,8 @@ int _stat(const char *file, struct stat *st) {
   struct lfs_info finfo;
 
   dramfs_fs_init();
+  if (dramfs_empty_path(file)) return -1;
+  file = dramfs_path(file);
 
   // No filesystem linked in, so dramfs_fs was never mounted
   if (!lfs_ptr) {

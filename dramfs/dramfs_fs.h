@@ -20,8 +20,10 @@ extern struct lfs_config dramfs_fs_cfg;
 // Set errno from a negative littlefs error code and return -1
 int dramfs_set_errno(int lfs_err);
 
-// LFS init routine: Should be called before calling main
-void dramfs_fs_init(void) __attribute__((constructor));
+// Mount the filesystem if it is not mounted yet. The path-based syscalls
+// call it, so a program that never uses a file does not pay for the mount.
+// Call it before using dramfs_fs with the littlefs API directly.
+void dramfs_fs_init(void);
 
 #ifdef __cplusplus
 }  // extern "C"

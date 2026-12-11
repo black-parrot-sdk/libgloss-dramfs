@@ -1,5 +1,5 @@
 #include "asm.h"
-#include "encoding.h"
+#include "dramfs/encoding.h"
 
 /* M-mode startup needs CSR access even when -march omits Zicsr, as it can
    under ISA spec 20191213 (e.g. rv64imac) */
