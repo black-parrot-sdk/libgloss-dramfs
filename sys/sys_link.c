@@ -11,6 +11,7 @@
    by unlink() of the old name.  */
 int _link(const char *old_name, const char *new_name) {
   dramfs_fs_init();
+  if (dramfs_empty_path(old_name) || dramfs_empty_path(new_name)) return -1;
   old_name = dramfs_path(old_name);
   new_name = dramfs_path(new_name);
 

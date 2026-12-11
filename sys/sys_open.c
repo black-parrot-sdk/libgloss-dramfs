@@ -9,6 +9,7 @@ int _open(const char *name, int flags, int mode) {
   int lfs_flags;
 
   dramfs_fs_init();
+  if (dramfs_empty_path(name)) return -1;
   name = dramfs_path(name);
 
   // File open flags mapping; O_RDONLY is 0, so the access mode must be

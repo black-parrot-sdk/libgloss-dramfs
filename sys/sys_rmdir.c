@@ -7,6 +7,7 @@
    port.  */
 int rmdir(const char *path) {
   dramfs_fs_init();
+  if (dramfs_empty_path(path)) return -1;
   path = dramfs_path(path);
 
   // No filesystem linked in, so there is nothing to remove

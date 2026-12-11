@@ -1,7 +1,16 @@
 #ifndef DRAMFS_PATH_H
 #define DRAMFS_PATH_H
 
+#include <errno.h>
 #include <string.h>
+
+// POSIX fails an empty path with ENOENT, where littlefs would give
+// LFS_ERR_INVAL. Returns nonzero, with errno set, if path is empty.
+static inline int dramfs_empty_path(const char* path) {
+  if (*path) return 0;
+  errno = ENOENT;
+  return 1;
+}
 
 // The part of path that littlefs can resolve.
 //

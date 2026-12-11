@@ -9,6 +9,7 @@ int _mkdir(const char *path, mode_t mode) {
   (void)mode;
 
   dramfs_fs_init();
+  if (dramfs_empty_path(path)) return -1;
   path = dramfs_path(path);
 
   // No filesystem linked in, so there is nowhere to create it

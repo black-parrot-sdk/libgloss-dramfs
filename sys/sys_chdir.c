@@ -13,6 +13,7 @@ int _chdir(const char *path) {
   struct lfs_info finfo;
 
   dramfs_fs_init();
+  if (dramfs_empty_path(path)) return -1;
   path = dramfs_path(path);
 
   // No filesystem linked in, so dramfs_fs was never mounted
