@@ -73,10 +73,18 @@ int cp_file_to_lfs(const char* path, lfs_t* lfs) {
     return -1;
   }
 
-  // create a lfs file for writing
+  // create a lfs file for writing; one that exists came from another input
+  // with the same path in the image, such as x and ../x
   lfs_file_t lfs_file;
-  if (lfs_file_open(lfs, &lfs_file, lfs_path, LFS_O_WRONLY | LFS_O_CREAT) < 0) {
-    fprintf(stderr, "LFS file open error %s\n", path);
+  int open_err = lfs_file_open(lfs, &lfs_file, lfs_path,
+                               LFS_O_WRONLY | LFS_O_CREAT | LFS_O_EXCL);
+  if (open_err < 0) {
+    if (open_err == LFS_ERR_EXIST) {
+      fprintf(stderr, "dramfs_mklfs: %s is in the image already, as /%s\n",
+              path, lfs_path + strspn(lfs_path, "/"));
+    } else {
+      fprintf(stderr, "LFS file open error %s (%d)\n", path, open_err);
+    }
     fclose(infile);
     return -1;
   }
