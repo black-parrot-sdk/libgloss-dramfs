@@ -111,7 +111,11 @@ POSIX:
 - There are no permissions, owners, times or symbolic links: `access()`
   checks only that the file exists, `chmod()`, `chown()` and `utime()`
   succeed and change nothing, and `lstat()` is `stat()`.
-- There is no `opendir()`/`readdir()`.
+- There is no `opendir()`/`readdir()`. To list a directory, call
+  `dramfs_fs_init()` and then littlefs's `lfs_dir_open()`, `lfs_dir_read()`
+  and `lfs_dir_close()` on `dramfs_fs`, all from `<dramfs/dramfs_fs.h>`.
+  Any direct use of `dramfs_fs` needs `dramfs_fs_init()` first, as the
+  filesystem is not mounted until then.
 
 `sysconf()` answers `_SC_OPEN_MAX` (the `-n` of `dramfs_mklfs`) and
 `_SC_CLK_TCK`. There is no source of randomness, so a program that calls
@@ -134,6 +138,9 @@ POSIX:
    (`__libc_fini_array`) and runs the constructors. The filesystem is not
    mounted here: `open()`, `stat()` and the other path calls mount it on
    first use, so a program that uses no files does not pay for the mount.
+   The first such call reads every metadata block of the image and
+   allocates littlefs's buffers from the heap; a program that times only
+   part of its run sees that cost in its first file call.
 4. The last constructor (`dramfs_crtend.o`) releases the other harts, which
    call `__main(argc, argv)`. The default `__main` sleeps in `wfi`; a
    multi-hart program defines its own. newlib is built without locks, so
@@ -179,7 +186,8 @@ the symbols that `dramfs.ld` does: `__global_pointer$`, `__bss_start`,
 To use only the library with your own startup code, link with `-nostartfiles`
 and `-Wl,--start-group -lc -lgloss_dramfs -Wl,--end-group`. Your linker
 script must define `_end` and `__heap_end`, the bounds of the heap. The
-filesystem mounts itself on first use, so it needs no setup.
+filesystem mounts itself on first use of a file, so it needs no setup
+unless the program uses littlefs's API directly.
 
 ## Example Usage
 

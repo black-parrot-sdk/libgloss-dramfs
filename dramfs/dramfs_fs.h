@@ -22,6 +22,7 @@ int dramfs_set_errno(int lfs_err);
 
 // Mount the filesystem if it is not mounted yet. The path-based syscalls
 // call it, so a program that never uses a file does not pay for the mount.
+// Call it before using dramfs_fs with the littlefs API directly.
 void dramfs_fs_init(void);
 
 #ifdef __cplusplus
