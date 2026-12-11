@@ -56,6 +56,9 @@ Porting libgloss-dramfs takes the following steps:
 Include `<dramfs/dramfs_intf.h>` in the file that implements the hooks, so they
 keep C linkage when it is compiled as C++.
 
+`<dramfs/encoding.h>` defines the RISC-V CSR bits and numbers that the
+startup code uses, and `read_csr()`/`write_csr()`.
+
 ### Console input
 
 Reads from stdin block until `dramfs_getchar` returns a character. After

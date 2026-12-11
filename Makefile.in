@@ -92,10 +92,10 @@ libgloss_hdrs := \
 	dramfs/dramfs_util.h \
 	dramfs/dramfs_intf.h \
 	dramfs/dramfs_bd.h \
+	dramfs/encoding.h \
 	\
 	littlefs/lfs.h \
-	littlefs/lfs_util.h \
-	encoding.h
+	littlefs/lfs_util.h
 
 specs_newlib := $(srcdir)/util/dramfs.specs
 
@@ -169,7 +169,7 @@ $$(dramfs_crt$(2)_c_objs): $$(builddir)/$(1)/%.o: $$(srcdir)/%.c
 	@mkdir -p $$(dir $$@)
 	$$(CC) $$(dramfs_crt$(2)_CFLAGS) $(3) $$(dramfs_crt$(2)_CPPFLAGS) -c -o $$@ $$<
 
-$$(dramfs_crt$(2)_asm_objs): $$(builddir)/$(1)/%.o: $$(srcdir)/%.S $$(srcdir)/misc/asm.h $$(srcdir)/encoding.h
+$$(dramfs_crt$(2)_asm_objs): $$(builddir)/$(1)/%.o: $$(srcdir)/%.S $$(srcdir)/misc/asm.h $$(srcdir)/dramfs/encoding.h
 	@mkdir -p $$(dir $$@)
 	$$(CC) $$(dramfs_crt$(2)_CFLAGS) $(3) $$(dramfs_crt$(2)_CPPFLAGS) -D__ASSEMBLY__ -c -o $$@ $$<
 
