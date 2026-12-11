@@ -110,7 +110,9 @@ POSIX:
   the new name exists and cannot rename directories.
 - There are no permissions, owners, times or symbolic links: `access()`
   checks only that the file exists, `chmod()`, `chown()` and `utime()`
-  succeed and change nothing, and `lstat()` is `stat()`.
+  succeed and change nothing, and `lstat()` is `stat()`. newlib declares
+  neither `lstat()` nor `utime()` for RISC-V, so a program that calls them
+  must declare them itself.
 - There is no `opendir()`/`readdir()`. To list a directory, call
   `dramfs_fs_init()` and then littlefs's `lfs_dir_open()`, `lfs_dir_read()`
   and `lfs_dir_close()` on `dramfs_fs`, all from `<dramfs/dramfs_fs.h>`.
