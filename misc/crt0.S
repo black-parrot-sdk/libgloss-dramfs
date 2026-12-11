@@ -1,10 +1,25 @@
 #include "asm.h"
 #include "encoding.h"
 
+/* M-mode startup needs CSR access even when -march omits Zicsr, as it can
+   under ISA spec 20191213 (e.g. rv64imac) */
+#if defined(__riscv_arch_test) && !defined(__riscv_zicsr)
+    .option arch, +zicsr
+#endif
+
+/*
+ * Bare-metal entry point. This sets up what newlib's crt0 (_start, from the
+ * toolchain's crt0.o) expects a loader to have done: a stack, the FPU, TLS
+ * and a trap vector. It also parks the other harts. The boot hart then
+ * pushes an argc/argv/envp frame and continues in newlib's _start, which
+ * clears .bss, registers __libc_fini_array, runs the constructors and
+ * calls main and exit. dramfs_crtend.o releases the other harts after the
+ * last constructor.
+ */
     .section .text.init
-    .global _start
-    .type _start, @function
-_start:
+    .global _dramfs_start
+    .type _dramfs_start, @function
+_dramfs_start:
     .cfi_startproc
 
     li x1, 0
@@ -22,6 +37,7 @@ _start:
     li x13, 0
     li x14, 0
     li x15, 0
+#if NUM_GPRS > 16
     li x16, 0
     li x17, 0
     li x18, 0
@@ -38,6 +54,7 @@ _start:
     li x29, 0
     li x30, 0
     li x31, 0
+#endif
 
     li t0, (MSTATUS_FS | MSTATUS_XS | MSTATUS_VS)
     csrs mstatus, t0
@@ -114,23 +131,44 @@ _start:
     la t0, __boot_hart
     bne s0, t0, _start_secondary
 
-    /* Zero BSS segment */
-    la t0, __bss_start
-    la t1, __bss_end
-    bgeu t0, t1, 2f
+    /* Push the frame newlib's _start reads at sp, as a loader would:
+       argc, argv[0..argc-1], NULL, then an empty envp (NULL).
+       That is argc + 3 pointer slots, rounded up to keep sp 16-byte aligned. */
+    LREG a0, __argc
+    la a1, __argv
+    addi t0, a0, 3
+    slli t0, t0, LOG_REGBYTES
+    addi t0, t0, 15
+    andi t0, t0, -16
+    sub sp, sp, t0
+    SREG a0, 0(sp)
+    addi t1, sp, REGBYTES
+    mv t2, a0
 1:
-    SREG zero, (t0)
-    addi t0, t0, REGBYTES
-    bltu t0, t1, 1b
+    beqz t2, 2f
+    LREG a2, 0(a1)
+    SREG a2, 0(t1)
+    addi a1, a1, REGBYTES
+    addi t1, t1, REGBYTES
+    addi t2, t2, -1
+    j 1b
 2:
+    SREG zero, 0(t1)
+    SREG zero, REGBYTES(t1)
 
-    /* Call global constructors */
-    call __libc_init_array
-
-    /* Call main function */
-    tail _start_main
+    /* Continue in newlib's crt0 */
+    tail _start
 
     .cfi_endproc
+
+    /* Other harts wait until the boot hart has run the constructors */
+    .type _start_secondary, @function
+_start_secondary:
+    BARRIER_WAIT __boot_sync
+    LREG a0, __argc
+    la a1, __argv
+    call __main
+    tail exit
 
 
     .align 2
@@ -155,6 +193,7 @@ trap_entry:
     SREG x13, 13*REGBYTES(sp)
     SREG x14, 14*REGBYTES(sp)
     SREG x15, 15*REGBYTES(sp)
+#if NUM_GPRS > 16
     SREG x16, 16*REGBYTES(sp)
     SREG x17, 17*REGBYTES(sp)
     SREG x18, 18*REGBYTES(sp)
@@ -171,6 +210,7 @@ trap_entry:
     SREG x29, 29*REGBYTES(sp)
     SREG x30, 30*REGBYTES(sp)
     SREG x31, 31*REGBYTES(sp)
+#endif
 
     /* Invoke higher-level trap handler */
     csrr a0, mepc
@@ -198,6 +238,7 @@ trap_entry:
     LREG x13, 13*REGBYTES(sp)
     LREG x14, 14*REGBYTES(sp)
     LREG x15, 15*REGBYTES(sp)
+#if NUM_GPRS > 16
     LREG x16, 16*REGBYTES(sp)
     LREG x17, 17*REGBYTES(sp)
     LREG x18, 18*REGBYTES(sp)
@@ -214,7 +255,32 @@ trap_entry:
     LREG x29, 29*REGBYTES(sp)
     LREG x30, 30*REGBYTES(sp)
     LREG x31, 31*REGBYTES(sp)
+#endif
     /* Restore sp last */
     LREG x2, 2*REGBYTES(sp)
 
     mret
+
+    /* Released by dramfs_crtend.o. In .data, not .bss: the loader zeroes it,
+       while newlib's _start clears .bss only after the other harts are
+       already polling it */
+    .section .data
+    .align 2
+    .global __boot_sync
+    .hidden __boot_sync
+__boot_sync:
+    .word 0
+
+    /* Default argument vector; a program can define its own __argc (a
+       long long) and __argv (NULL-terminated) */
+    .section .rodata
+    .align 3
+    .weak __argc
+    .weak __argv
+__argc:
+    .dword 1
+__argv:
+    .dc.a name
+    .dc.a 0
+name:
+    .asciz "panicroom"

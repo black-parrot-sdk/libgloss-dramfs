@@ -3,6 +3,7 @@
 // Bandhav Veluri
 // 03-07-2019
 
+#include <dramfs/dramfs_fdtable.h>
 #include <dramfs/dramfs_util.h>
 #include <littlefs/bd/lfs_bd.h>
 #include <littlefs/lfs.h>
@@ -33,26 +34,55 @@ int main(int argc, char *argv[]) {
   int block_size;
   int block_count;
   int lookahead;
+  int max_fds = DRAMFS_MAX_FDS;
 
-  if (argc < 3) {
-    printf(
-        "Usage: dramfs_mklfs <block_size> <block_count> [input "
-        "file(s)/dir(s)]\n");
+  // -n <max_fds>: size of the generated fd table (default DRAMFS_MAX_FDS)
+  // Messages go to stderr: stdout is the generated C file
+  const char *usage =
+      "Usage: dramfs_mklfs [-n <max_fds>] <block_size> <block_count> "
+      "[input file(s)/dir(s)]\n";
+  int opt;
+  while ((opt = getopt(argc, argv, "n:")) != -1) {
+    if (opt != 'n') {
+      fputs(usage, stderr);
+      return -1;
+    }
+    max_fds = atoi(optarg);
+    if (max_fds <= STDERR_FILENO + 1) {
+      fprintf(stderr,
+              "dramfs_mklfs: -n must be at least %d (fds 0-%d are stdio)\n",
+              STDERR_FILENO + 2, STDERR_FILENO);
+      return -1;
+    }
+  }
+
+  if (argc - optind < 2) {
+    fputs(usage, stderr);
     return -1;
   }
 
   read_size = 32;
   prog_size = 32;
   lookahead = 32;
-  block_size = atoi(argv[1]);
-  block_count = atoi(argv[2]);
+  block_size = atoi(argv[optind]);
+  block_count = atoi(argv[optind + 1]);
+
+  if (block_size <= 0 || block_count <= 0) {
+    fprintf(stderr, "dramfs_mklfs: block_size and block_count must be positive\n");
+    return -1;
+  }
 
   //+------------------------------------------------------
   //| Allocate memory for building Little FS image
   //+------------------------------------------------------
 
   // memory allocation for lfs
-  lfs_ptr = (uint8_t *)malloc(block_size * block_count);
+  // Zeroed so unused space in the image is reproducible
+  lfs_ptr = (uint8_t *)calloc((size_t)block_count, (size_t)block_size);
+  if (!lfs_ptr) {
+    fprintf(stderr, "dramfs_mklfs: out of memory\n");
+    return -1;
+  }
 
   // configure the size
   lfs_cfg.read_size = read_size;
@@ -63,13 +93,13 @@ int main(int argc, char *argv[]) {
 
   // format the fs
   if (lfs_format(&lfs, &lfs_cfg) < 0) {
-    printf("LFS format error\n");
+    fprintf(stderr, "LFS format error\n");
     return -1;
   }
 
   // mount the file system
   if (lfs_mount(&lfs, &lfs_cfg) < 0) {
-    printf("LFS mount error\n");
+    fprintf(stderr, "LFS mount error\n");
     return -1;
   }
 
@@ -77,13 +107,13 @@ int main(int argc, char *argv[]) {
   //| Copy input files/dirs to LFS image
   //+-------------------------------------------------------
 
-  for (int i = 3; i < argc; i++) {
+  for (int i = optind + 2; i < argc; i++) {
     if (lfs_cp(argv[i], &lfs) < 0) return -1;
   }
 
   // Unmount lfs
   if (lfs_unmount(&lfs) < 0) {
-    printf("LFS unmounting error\n");
+    fprintf(stderr, "LFS unmounting error\n");
     return -1;
   }
 
@@ -136,12 +166,11 @@ int main(int argc, char *argv[]) {
 
   printf("};\n");
 
-  printf("// Initial FD table\n");
-  printf("dramfs_fd_entry_t lfs_fdtable[DRAMFS_MAX_FDS] = {");
-  printf("\t[0] = { .used = 1 }, ");
-  printf("\t[1] = { .used = 1 }, ");
-  printf("\t[2] = { .used = 1 }, ");
-  printf("};\n");
+  // Zero-initialized so it lands in .bss: stdin/stdout/stderr are handled
+  // without consulting the table, so no entries need to start as used.
+  printf("// FD table\n");
+  printf("dramfs_fd_entry_t lfs_fdtable[%d];\n", max_fds);
+  printf("int dramfs_max_fds = %d;\n", max_fds);
 
   printf("// Internal littlefs pointers\n");
   printf("uint8_t *lfs_ptr = lfs_mem;\n");

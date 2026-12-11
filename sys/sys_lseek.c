@@ -7,13 +7,17 @@
 /* Set position in a file.  */
 off_t _lseek(int file, off_t ptr, int dir) {
   if (file == STDIN_FILENO || file == STDOUT_FILENO || file == STDERR_FILENO) {
-    return EBADF;
+    errno = ESPIPE;
+    return -1;
   }
 
   if (dramfs_check_fd(file) < 0) {
-    return EBADF;
+    errno = EBADF;
+    return -1;
   }
 
   lfs_file_t *fptr = dramfs_get_file(file);
-  return lfs_file_seek(&dramfs_fs, fptr, ptr, dir);
+  lfs_soff_t ret = lfs_file_seek(&dramfs_fs, fptr, (lfs_soff_t)ptr, dir);
+  if (ret < 0) return dramfs_set_errno(ret);
+  return (off_t)ret;
 }

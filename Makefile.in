@@ -1,6 +1,10 @@
 # @configure_input@
 
 SHELL := /bin/sh
+
+# Do not leave a truncated lfs.c behind when dramfs_mklfs fails
+.DELETE_ON_ERROR:
+
 .DEFAULT_GOAL := all
 
 prefix := @prefix@
@@ -35,7 +39,6 @@ dramfs_crt_c_srcs := \
 
 dramfs_crt_asm_srcs := \
 	misc/crt0.S \
-	misc/crtmain.S \
 
 libgloss_c_srcs := \
 	sys/sys_close.c \
@@ -122,6 +125,7 @@ $$(libgloss$(2)_lib): $$(libgloss$(2)_c_objs)
 .PHONY: libgloss$(2)_install
 libgloss$(2)_install: $$(libgloss$(2)_lib) $$(libgloss_data)
 	install -m 644 -p -D -t $$(libdir)/$(1)/ $$^
+	mkdir -p $$(includedir)
 	rsync -a --include='*/' --include='*.h' --exclude='*' $$(srcdir)/encoding.h $$(includedir)/encoding.h
 	rsync -a --include='*/' --include='*.h' --exclude='*' $$(srcdir)/littlefs/ $$(includedir)/littlefs/
 	rsync -a --include='*/' --include='*.h' --exclude='*' $$(srcdir)/dramfs/ $$(includedir)/dramfs/
@@ -141,36 +145,40 @@ define dramfs_crt
 dramfs_crt$(2)_c_objs := $$(addprefix $$(builddir)/$(1)/,$$(dramfs_crt_c_srcs:.c=.o))
 dramfs_crt$(2)_asm_objs := $$(addprefix $$(builddir)/$(1)/,$$(dramfs_crt_asm_srcs:.S=.o))
 dramfs_crt$(2)_obj := $$(builddir)/$(1)/dramfs_crt0.o
+dramfs_crt$(2)_end_obj := $$(builddir)/$(1)/dramfs_crtend.o
 
 dramfs_crt$(2)_CFLAGS := $$(CFLAGS)
 dramfs_crt$(2)_CFLAGS += -fno-common -fno-builtin -mcmodel=medany
 dramfs_crt$(2)_CFLAGS += -nostdlib -nostartfiles -mstrict-align
-dramfs_crt$(2)_CFLAGS += -I$$(builddir)
+dramfs_crt$(2)_CFLAGS += -I$$(srcdir)
 dramfs_crt$(2)_CPPFLAGS := $$(CPPFLAGS)
 
 $$(dramfs_crt$(2)_c_objs): $$(builddir)/$(1)/%.o: $$(srcdir)/%.c
 	@mkdir -p $$(dir $$@)
 	$$(CC) $$(dramfs_crt$(2)_CFLAGS) $(3) $$(dramfs_crt$(2)_CPPFLAGS) -c -o $$@ $$<
 
-$$(dramfs_crt$(2)_asm_objs): $$(builddir)/$(1)/%.o: $$(srcdir)/%.S
+$$(dramfs_crt$(2)_asm_objs): $$(builddir)/$(1)/%.o: $$(srcdir)/%.S $$(srcdir)/misc/asm.h $$(srcdir)/encoding.h
 	@mkdir -p $$(dir $$@)
 	$$(CC) $$(dramfs_crt$(2)_CFLAGS) $(3) $$(dramfs_crt$(2)_CPPFLAGS) -D__ASSEMBLY__ -c -o $$@ $$<
 
 $$(dramfs_crt$(2)_obj): $$(dramfs_crt$(2)_c_objs) $$(dramfs_crt$(2)_asm_objs)
-	$$(LD) -r -o $$@ $$^
+	$$(CC) $(3) -nostdlib -r -o $$@ $$^
+
+# Linked last (endfile), so it cannot be part of dramfs_crt0.o
+$$(dramfs_crt$(2)_end_obj): $$(srcdir)/misc/crtend.S $$(srcdir)/misc/asm.h
+	@mkdir -p $$(dir $$@)
+	$$(CC) $$(dramfs_crt$(2)_CFLAGS) $(3) $$(dramfs_crt$(2)_CPPFLAGS) -D__ASSEMBLY__ -c -o $$@ $$<
 
 .PHONY: dramfs_crt$(2)_install
-dramfs_crt$(2)_install: $$(dramfs_crt$(2)_obj)
+dramfs_crt$(2)_install: $$(dramfs_crt$(2)_obj) $$(dramfs_crt$(2)_end_obj)
 	install -m 644 -p -D -t $$(libdir)/$(1)/ $$^
 
-dramfs_crt_objs += $$(dramfs_crt$(2)_obj)
+dramfs_crt_objs += $$(dramfs_crt$(2)_obj) $$(dramfs_crt$(2)_end_obj)
+dramfs_crt_part_objs += $$(dramfs_crt$(2)_c_objs) $$(dramfs_crt$(2)_asm_objs)
 dramfs_crt_install += dramfs_crt$(2)_install
 
 endef
 
-$(eval $(call dramfs_crt))
-.PHONY: dramfs_crt
-dramfs_crt: $(dramfs_crt_objs)
 
 dramfs_mklfs_c_srcs := \
 	dramfs/dramfs_mklfs.c \
@@ -192,6 +200,17 @@ dramfs_mklfs_hdrs := \
 dramfs_mklfs_bin :=
 dramfs_mklfs_objs :=
 dramfs_mklfs_install :=
+
+# When installing into a toolchain's target directory, e.g. $RISCV/$host,
+# also link $(host)-dramfs_mklfs next to the toolchain's own $(host)-gcc.
+# The link is relative, so the toolchain can still be moved.
+# $(1): file name
+define dramfs_mklfs_link
+if [ -e $(bindir)/../../bin/$(host)-gcc ]; then \
+	ln -nsf ../$(notdir $(patsubst %/,%,$(dir $(bindir))))/$(notdir $(bindir))/$(1) \
+		$(bindir)/../../bin/$(host)-$(1); \
+fi
+endef
 
 # $(1): subdirectory
 # $(2): variable uniquifier
@@ -223,7 +242,7 @@ $$(dramfs_mklfs$(2)_bin): $$(dramfs_mklfs$(2)_c_objs)
 .PHONY: dramfs_mklfs$(2)_install
 dramfs_mklfs$(2)_install: $$(dramfs_mklfs$(2)_bin) $$(dramfs_mklfs_data)
 	install -m 755 -p -D -t $$(bindir) $$^
-	ln -nsf $$(bindir)/$$(<F) $$(bindir)/../../bin/$$(host)-$$(<F)
+	$$(call dramfs_mklfs_link,$$(<F))
 
 dramfs_mklfs_objs := $$(dramfs_mklfs$(2)_c_objs)
 dramfs_mklfs_install := dramfs_mklfs$(2)_install
@@ -239,6 +258,20 @@ endef
 
 $(eval $(call libgloss))
 $(foreach subdir,$(multilib),$(eval $(call libgloss_multilib,$(subdir))))
+
+# The startup object is per multilib too: one built for the compiler's
+# default -march/-mabi does not suit the other multilibs
+define dramfs_crt_multilib
+$(eval arch := $(patsubst %/,%,$(dir $(1))))
+$(eval abi := $(notdir $(1)))
+$(call dramfs_crt,$(1),_$(arch)_$(abi),-march=$(arch) -mabi=$(abi))
+endef
+
+$(eval $(call dramfs_crt))
+$(foreach subdir,$(multilib),$(eval $(call dramfs_crt_multilib,$(subdir))))
+
+.PHONY: dramfs_crt
+dramfs_crt: $(dramfs_crt_objs)
 
 .PHONY: libgloss
 libgloss: $(libgloss_libs)
@@ -284,14 +317,15 @@ check$(1)_dramfs_intf := $(srcdir)/tests/dramfs_intf_$(4).c
 check$(1)_dramfs_mklfs_flags := 128 64
 check$(1)_srcs := $(2) $$(check$(1)_lfs) $$(check$(1)_dramfs_intf)
 
-$$(check$(1)_bin): LDFLAGS += -L $$(builddir)/$$(host)
-$$(check$(1)_bin): $$(check$(1)_srcs) $$(libgloss_libs) $$(libgloss_lds)
+# -B: link the startup objects and library just built, not installed ones
+$$(check$(1)_bin): LDFLAGS += -B$$(builddir)/
+$$(check$(1)_bin): $$(check$(1)_srcs) $$(libgloss_libs) $$(dramfs_crt_objs) $$(libgloss_lds)
 	@mkdir -p $$(dir $$@)
 	$$(CC) $$(CFLAGS) $(foreach f,$$(specs_newlib),-specs=$(f)) $$(LDFLAGS) \
 	-I$$(builddir) -I$$(builddir)/littlefs \
 	-T $$(libgloss_lds) -Wl,-Map=$$@.map -o $$@ $$(check$(1)_srcs)
 	$$(SIZE) $$@
-	$(4) $$@ &> $$@.out
+	$(4) $$@ > $$@.out 2>&1
 
 check_bins += $$(check$(1)_bin)
 
@@ -327,6 +361,8 @@ check: $(check_bins)
 .PHONY: clean
 clean:
 	rm -f -- $(libgloss_libs) $(libgloss_objs) $(check_bins) $(addsuffix .map,$(check_bins))
+	rm -f -- $(addsuffix .out,$(check_bins))
+	rm -f -- $(dramfs_crt_objs) $(dramfs_crt_part_objs)
 	rm -f -- $(dramfs_mklfs_bin) $(dramfs_mklfs_objs)
 
 # Disable built-in suffix rules

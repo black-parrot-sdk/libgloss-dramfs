@@ -1,5 +1,5 @@
 OUTPUT_ARCH ("riscv")
-ENTRY (_start)
+ENTRY (_dramfs_start)
 
 SECTIONS
 {
@@ -79,7 +79,7 @@ SECTIONS
 
     . = ALIGN(8);
     .data : ALIGN (8) {
-        *(.data)
+        *(.data .data.*)
         *(.gnu.linkonce.d.*)
     }
 

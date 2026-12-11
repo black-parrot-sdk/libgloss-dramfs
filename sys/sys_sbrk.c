@@ -7,17 +7,15 @@ static char *curbrk = _end;
 void *_sbrk(ptrdiff_t incr)
 {
     extern char __heap_end[];
-    char *newbrk;
-    char *oldbrk;
+    char *oldbrk = curbrk;
 
-    oldbrk = curbrk;
-    newbrk = oldbrk + incr;
-    if ((newbrk < _end) || (newbrk >= __heap_end)) {
+    // Compare sizes rather than pointers, so a huge incr cannot wrap
+    // around; the heap may grow up to and including __heap_end
+    if ((incr > __heap_end - oldbrk) || (incr < _end - oldbrk)) {
         errno = ENOMEM;
         return (void *)(-1);
     }
 
-    curbrk = newbrk;
+    curbrk = oldbrk + incr;
     return oldbrk;
 }
-

@@ -16,11 +16,19 @@ ssize_t _write(int fd, const void *ptr, size_t len) {
     return len;
   }
 
+  // stdin is console input only; its table slot holds no file
+  if (fd == STDIN_FILENO) {
+    errno = EBADF;
+    return -1;
+  }
+
   if (dramfs_check_fd(fd) < 0) {
     errno = EBADF;
     return -1;
   }
 
   lfs_file_t *fptr = dramfs_get_file(fd);
-  return (ssize_t)lfs_file_write(&dramfs_fs, fptr, ptr, (lfs_size_t)len);
+  lfs_ssize_t ret = lfs_file_write(&dramfs_fs, fptr, ptr, (lfs_size_t)len);
+  if (ret < 0) return dramfs_set_errno(ret);
+  return (ssize_t)ret;
 }
