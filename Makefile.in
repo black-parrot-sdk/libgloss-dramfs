@@ -43,25 +43,37 @@ dramfs_crt_asm_srcs := \
 	misc/crt0.S \
 
 libgloss_c_srcs := \
+	sys/sys_access.c \
+	sys/sys_chdir.c \
+	sys/sys_chmod.c \
+	sys/sys_chown.c \
 	sys/sys_close.c \
 	sys/sys_execve.c \
 	sys/sys_exit.c \
+	sys/sys_faccessat.c \
 	sys/sys_fork.c \
 	sys/sys_fstat.c \
+	sys/sys_fstatat.c \
+	sys/sys_getcwd.c \
+	sys/sys_getentropy.c \
 	sys/sys_getpid.c \
 	sys/sys_gettimeofday.c \
 	sys/sys_isatty.c \
 	sys/sys_kill.c \
 	sys/sys_link.c \
 	sys/sys_lseek.c \
+	sys/sys_lstat.c \
 	sys/sys_mkdir.c \
 	sys/sys_open.c \
+	sys/sys_openat.c \
 	sys/sys_read.c \
 	sys/sys_rmdir.c \
 	sys/sys_sbrk.c \
 	sys/sys_stat.c \
+	sys/sys_sysconf.c \
 	sys/sys_times.c \
 	sys/sys_unlink.c \
+	sys/sys_utime.c \
 	sys/sys_wait.c \
 	sys/sys_write.c \
 	\

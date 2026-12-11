@@ -79,14 +79,25 @@ writes it out as a C file to link into the program:
   mount, such as one from littlefs v1, fails to compile: regenerate it.
 
 The program reads and writes the filesystem with newlib's stdio or the POSIX
-calls: `open`, `read`, `write`, `lseek`, `close`, `stat`, `fstat`, `unlink`,
-`remove`, `rename`, `link`, `mkdir` and `rmdir`. Paths may be absolute or
-relative to the root; there is no current directory, and `..` at the root is
-the root, as in POSIX. Some behaviours differ from POSIX:
+calls: `open`, `openat`, `read`, `write`, `lseek`, `close`, `stat`, `fstat`,
+`lstat`, `fstatat`, `access`, `faccessat`, `unlink`, `remove`, `rename`,
+`link`, `mkdir` and `rmdir`. Paths may be absolute or relative to the root,
+and `..` at the root is the root, as in POSIX. Some behaviours differ from
+POSIX:
+- There is no current directory other than the root: `getcwd()` returns `/`,
+  `chdir()` works only for the root, and the `*at()` calls take a relative
+  path only with `AT_FDCWD`.
 - littlefs has no hard links, so `link()` copies the file.
 - newlib's `rename()` is a `link()` followed by an `unlink()`, so it fails if
   the new name exists and cannot rename directories.
-- There are no permissions, and no `opendir()`/`readdir()`.
+- There are no permissions, owners, times or symbolic links: `access()`
+  checks only that the file exists, `chmod()`, `chown()` and `utime()`
+  succeed and change nothing, and `lstat()` is `stat()`.
+- There is no `opendir()`/`readdir()`.
+
+`sysconf()` answers `_SC_OPEN_MAX` (the `-n` of `dramfs_mklfs`) and
+`_SC_CLK_TCK`. `getentropy()` fails with `ENOSYS`, as there is no source of
+randomness.
 
 ### Console input
 
