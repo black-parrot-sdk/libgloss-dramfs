@@ -140,7 +140,7 @@ $$(libgloss$(2)_lib): $$(libgloss$(2)_c_objs)
 
 .PHONY: libgloss$(2)_install
 libgloss$(2)_install: $$(libgloss$(2)_lib) $$(libgloss_data) | libgloss_hdrs_install
-	install -m 644 -p -D -t $$(libdir)/$(1)/ $$^
+	install -d $$(libdir)/$(1) && install -m 644 -p $$^ $$(libdir)/$(1)/
 
 libgloss_objs += $$(libgloss$(2)_c_objs)
 libgloss_libs += $$(libgloss$(2)_lib)
@@ -182,7 +182,7 @@ $$(dramfs_crt$(2)_end_obj): $$(srcdir)/misc/crtend.S $$(srcdir)/misc/asm.h
 
 .PHONY: dramfs_crt$(2)_install
 dramfs_crt$(2)_install: $$(dramfs_crt$(2)_obj) $$(dramfs_crt$(2)_end_obj)
-	install -m 644 -p -D -t $$(libdir)/$(1)/ $$^
+	install -d $$(libdir)/$(1) && install -m 644 -p $$^ $$(libdir)/$(1)/
 
 dramfs_crt_objs += $$(dramfs_crt$(2)_obj) $$(dramfs_crt$(2)_end_obj)
 dramfs_crt_part_objs += $$(dramfs_crt$(2)_c_objs) $$(dramfs_crt$(2)_asm_objs)
@@ -255,7 +255,7 @@ $$(dramfs_mklfs$(2)_bin): $$(dramfs_mklfs$(2)_c_objs)
 
 .PHONY: dramfs_mklfs$(2)_install
 dramfs_mklfs$(2)_install: $$(dramfs_mklfs$(2)_bin) $$(dramfs_mklfs_data)
-	install -m 755 -p -D -t $$(bindir) $$^
+	install -d $$(bindir) && install -m 755 -p $$^ $$(bindir)/
 	$$(call dramfs_mklfs_link,$$(<F))
 
 dramfs_mklfs_objs := $$(dramfs_mklfs$(2)_c_objs)
@@ -268,7 +268,7 @@ endef
 # installing the same file from parallel jobs can fail
 .PHONY: libgloss_hdrs_install
 libgloss_hdrs_install:
-	$(foreach h,$(libgloss_hdrs),install -m 644 -p -D $(srcdir)/$(h) $(includedir)/$(h) && ) true
+	$(foreach h,$(libgloss_hdrs),install -d $(dir $(includedir)/$(h)) && install -m 644 -p $(srcdir)/$(h) $(includedir)/$(h) && ) true
 
 define libgloss_multilib
 $(eval arch := $(patsubst %/,%,$(dir $(1))))
